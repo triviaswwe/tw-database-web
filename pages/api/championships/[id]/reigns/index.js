@@ -27,7 +27,7 @@ export default async function handler(req, res) {
 
         /* ---------- datos singles ---------- */
         r.wrestler_id,
-        ${wrestlerNameSql("r.wrestler_id", "r.won_date", "w.wrestler")} AS wrestler,
+        ${wrestlerNameSql("r.wrestler_id", "r.won_date", "w.wrestler", "m.id")} AS wrestler,
         w.country               AS country,
 
         /* ---------- intérprete ---------- */
@@ -43,7 +43,7 @@ export default async function handler(req, res) {
         (
           SELECT GROUP_CONCAT(
             DISTINCT CONCAT(
-              wrm.id, '|', ${wrestlerNameSql("wrm.id", "r.won_date", "wrm.wrestler")}, '|', wrm.country, '|',
+              wrm.id, '|', ${wrestlerNameSql("wrm.id", "r.won_date", "wrm.wrestler", "m.id")}, '|', wrm.country, '|',
               (
                 SELECT COUNT(*)
                 FROM reign_members rm3
@@ -53,7 +53,7 @@ export default async function handler(req, res) {
                   AND r3.won_date <= r.won_date
               )
             )
-            ORDER BY ${wrestlerNameSql("wrm.id", "r.won_date", "wrm.wrestler")}
+            ORDER BY ${wrestlerNameSql("wrm.id", "r.won_date", "wrm.wrestler", "m.id")}
             SEPARATOR ','
           )
           FROM reign_members rm2
@@ -65,11 +65,11 @@ export default async function handler(req, res) {
         (
           SELECT GROUP_CONCAT(
             DISTINCT CONCAT(
-              rm_ind.wrestler_id, '|', ${wrestlerNameSql("wi.id", "r.won_date", "wi.wrestler")}, '|', wi.country, '|',
+              rm_ind.wrestler_id, '|', ${wrestlerNameSql("wi.id", "r.won_date", "wi.wrestler", "m.id")}, '|', wi.country, '|',
               DATE_FORMAT(rm_ind.start_date,'%Y-%m-%d'), '|',
               IFNULL(DATE_FORMAT(rm_ind.end_date,'%Y-%m-%d'),'')
             )
-            ORDER BY ${wrestlerNameSql("wi.id", "r.won_date", "wi.wrestler")}
+            ORDER BY ${wrestlerNameSql("wi.id", "r.won_date", "wi.wrestler", "m.id")}
             SEPARATOR ','
           )
           FROM reign_members rm_ind
@@ -103,8 +103,8 @@ export default async function handler(req, res) {
 
         (
           SELECT GROUP_CONCAT(
-            DISTINCT CONCAT(opp_part.wrestler_id, '|', ${wrestlerNameSql("wot.id", "r.won_date", "wot.wrestler")}, '|', wot.country)
-            ORDER BY ${wrestlerNameSql("wot.id", "r.won_date", "wot.wrestler")}
+            DISTINCT CONCAT(opp_part.wrestler_id, '|', ${wrestlerNameSql("wot.id", "r.won_date", "wot.wrestler", "m.id")}, '|', wot.country)
+            ORDER BY ${wrestlerNameSql("wot.id", "r.won_date", "wot.wrestler", "m.id")}
             SEPARATOR ','
           )
           FROM match_participants mp_opp
@@ -118,8 +118,8 @@ export default async function handler(req, res) {
         /* Subconsulta para Rival Single (Todos los oponentes) */
         (
           SELECT GROUP_CONCAT(
-            DISTINCT CONCAT(w_opp.id, '|', ${wrestlerNameSql("w_opp.id", "r.won_date", "w_opp.wrestler")}, '|', w_opp.country)
-            ORDER BY ${wrestlerNameSql("w_opp.id", "r.won_date", "w_opp.wrestler")}
+            DISTINCT CONCAT(w_opp.id, '|', ${wrestlerNameSql("w_opp.id", "r.won_date", "w_opp.wrestler", "m.id")}, '|', w_opp.country)
+            ORDER BY ${wrestlerNameSql("w_opp.id", "r.won_date", "w_opp.wrestler", "m.id")}
             SEPARATOR ','
           )
           FROM match_participants mp_opp

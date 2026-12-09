@@ -66,3 +66,12 @@ export function getChampionshipHref(titleName) {
   const slug = slugifyChampionship(titleName);
   return slug ? `/championships/championship-reigns/${slug}` : "/championships/championship-reigns";
 }
+
+/**
+ * Clasifica un campeonato en "active", "special" o "inactive".
+ */
+export function getChampionshipCategory(type, isActive = true) {
+  if (!isActive) return "inactive";
+  if (type === "special") return "special";
+  return "active";
+}

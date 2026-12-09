@@ -12,9 +12,15 @@ import FlagWithName from "./FlagWithName";
 import TableScreenshotButton from "./TableScreenshotButton";
 import { useChampionshipSort } from "../hooks/useChampionshipSort";
 import { useChampionshipStats } from "../hooks/useChampionshipStats";
-import { formatEnglishDate, slugifyChampionship } from "../hooks/useChampionshipHelpers";
+import { formatEnglishDate, slugifyChampionship, getChampionshipCategory } from "../hooks/useChampionshipHelpers";
 
 const fetcher = (url) => fetch(url).then((r) => r.json());
+
+const CATEGORY_TABS = [
+  { id: "active", label: "Active" },
+  { id: "special", label: "Special" },
+  { id: "inactive", label: "Inactive" },
+];
 
 const aggColumns = [
   { label: "#" },
@@ -39,9 +45,11 @@ const tableColumns = [
 export default function ChampionshipReignsView({
   selectedId = null,
   initialTitleName = null,
+  initialCategory = null,
   error = false,
 }) {
   const sel = selectedId;
+  const [activeCategory, setActiveCategory] = useState(initialCategory || "active");
   const [interpreterSort, setInterpreterSort] = useState({ key: "Total days", dir: "desc" });
 
   // ─── Datos desde API ──────────────────────────────────────────────────────
@@ -84,6 +92,27 @@ export default function ChampionshipReignsView({
     () => (Array.isArray(championsList) ? championsList.find((c) => c.id === sel) : null),
     [championsList, sel],
   );
+  const resolvedInitialCategory =
+    initialCategory ||
+    (sel && selectedChamp
+      ? selectedChamp.category || getChampionshipCategory(selectedChamp.type, selectedChamp.is_active !== false)
+      : null);
+
+  useEffect(() => {
+    if (resolvedInitialCategory) {
+      setActiveCategory(resolvedInitialCategory);
+    } else if (!sel) {
+      setActiveCategory("active");
+    }
+  }, [sel, resolvedInitialCategory]);
+
+  const filteredChampions = useMemo(() => {
+    if (!Array.isArray(championsList)) return [];
+    return championsList.filter((c) => {
+      const category = c.category || getChampionshipCategory(c.type, c.is_active !== false);
+      return category === activeCategory;
+    });
+  }, [championsList, activeCategory]);
   const champTitle =
     selectedChamp?.title_name ||
     champ?.champ?.title_name ||
@@ -498,45 +527,64 @@ export default function ChampionshipReignsView({
             </div>
           ) : (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3 md:gap-4 mt-4 mb-6">
-                {!Array.isArray(championsList) ? (
-                  <BeltButtonsSkeleton />
-                ) : (
-                  championsList.map((c) => {
-                    const isSelected = sel === c.id;
-                    return (
-                      <Link
-                        key={c.id}
-                        href={`/championships/championship-reigns/${slugifyChampionship(c.title_name)}`}
-                        title={c.title_name}
-                        aria-label={c.title_name}
-                        aria-current={isSelected ? "page" : undefined}
-                        className={`group relative p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center cursor-pointer ${
-                          isSelected
-                            ? "bg-blue-50 dark:bg-blue-950/40 ring-2 ring-blue-500 shadow-md scale-105"
-                            : "bg-gray-100/80 dark:bg-zinc-900/80 hover:bg-gray-200/80 dark:hover:bg-zinc-800/80 opacity-75 hover:opacity-100 hover:scale-105"
-                        }`}
-                      >
-                        {c.image_url ? (
-                          <div className="relative w-16 h-11 md:w-20 md:h-13 flex items-center justify-center">
-                            <Image
-                              src={c.image_url}
-                              alt={c.title_name}
-                              width={80}
-                              height={52}
-                              className="object-contain max-h-11 md:max-h-13 w-auto drop-shadow transition-transform duration-200 group-hover:scale-105"
-                            />
-                          </div>
-                        ) : (
-                          <span className="text-xs font-semibold px-2 py-1">
-                            {c.title_name}
-                          </span>
-                        )}
-                      </Link>
-                    );
-                  })
-                )}
+              <div className="flex gap-6 border-b border-gray-200 dark:border-gray-800 mb-6">
+                {CATEGORY_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveCategory(tab.id)}
+                    className={tabClasses(activeCategory === tab.id)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
+
+              {!Array.isArray(championsList) ? (
+                <BeltButtonsSkeleton count={7} />
+              ) : (
+                <div className="flex flex-wrap items-center gap-3 md:gap-4 mb-6">
+                  {filteredChampions.length === 0 ? (
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      No championships in this category.
+                    </p>
+                  ) : (
+                    filteredChampions.map((c) => {
+                      const isSelected = sel === c.id;
+                      return (
+                        <Link
+                          key={c.id}
+                          href={`/championships/championship-reigns/${slugifyChampionship(c.title_name)}`}
+                          title={c.title_name}
+                          aria-label={c.title_name}
+                          aria-current={isSelected ? "page" : undefined}
+                          className={`group relative p-2.5 rounded-xl transition-all duration-200 flex items-center justify-center cursor-pointer ${
+                            isSelected
+                              ? "bg-blue-50 dark:bg-blue-950/40 ring-2 ring-blue-500 shadow-md scale-105"
+                              : "bg-gray-100/80 dark:bg-zinc-900/80 hover:bg-gray-200/80 dark:hover:bg-zinc-800/80 opacity-75 hover:opacity-100 hover:scale-105"
+                          }`}
+                        >
+                          {c.image_url ? (
+                            <div className="relative w-16 h-11 md:w-20 md:h-13 flex items-center justify-center">
+                              <Image
+                                src={c.image_url}
+                                alt={c.title_name}
+                                width={80}
+                                height={52}
+                                className="object-contain max-h-11 md:max-h-13 w-auto drop-shadow transition-transform duration-200 group-hover:scale-105"
+                              />
+                            </div>
+                          ) : (
+                            <span className="text-xs font-semibold px-2 py-1">
+                              {c.title_name}
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })
+                  )}
+                </div>
+              )}
 
               {error ? (
                 <div className="p-8 text-center bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800 rounded-lg">

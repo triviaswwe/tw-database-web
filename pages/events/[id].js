@@ -69,7 +69,7 @@ export async function getServerSideProps({ params, res }) {
            (
              SELECT JSON_ARRAYAGG(JSON_OBJECT(
                'wrestler_id', mp2.wrestler_id,
-               'wrestler',    ${wrestlerNameSql("mp2.wrestler_id", "e.event_date", "w2.wrestler")},
+               'wrestler',    ${wrestlerNameSql("mp2.wrestler_id", "e.event_date", "w2.wrestler", "m.id")},
                'team_number', mp2.team_number,
                'result',      mp2.result
              ))

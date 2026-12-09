@@ -81,7 +81,7 @@ export default async function handler(req, res) {
         /* Subconsultas para evitar duplicados en los cruces de JOINs */
         (
           SELECT GROUP_CONCAT(
-            DISTINCT CONCAT(w_opp.id, '|', ${wrestlerNameSql("w_opp.id", "e.event_date", "w_opp.wrestler")}, '|', w_opp.country)
+            DISTINCT CONCAT(w_opp.id, '|', ${wrestlerNameSql("w_opp.id", "e.event_date", "w_opp.wrestler", "m.id")}, '|', w_opp.country)
             ORDER BY w_opp.wrestler
             SEPARATOR ','
           )
@@ -113,7 +113,7 @@ export default async function handler(req, res) {
 
         (
           SELECT GROUP_CONCAT(
-            DISTINCT CONCAT(opp_part.wrestler_id, '|', ${wrestlerNameSql("wot.id", "e.event_date", "wot.wrestler")}, '|', wot.country)
+            DISTINCT CONCAT(opp_part.wrestler_id, '|', ${wrestlerNameSql("wot.id", "e.event_date", "wot.wrestler", "m.id")}, '|', wot.country)
             ORDER BY wot.wrestler
             SEPARATOR ','
           )
