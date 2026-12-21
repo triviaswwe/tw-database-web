@@ -318,7 +318,7 @@ export default function Slammys2026ResultsPage() {
                       </td>
                     </tr>
                   ) : (
-                    data.votes.map((v) => (
+                    data.votes.map((v, idx) => (
                       <tr
                         key={v.id}
                         className={
@@ -328,7 +328,7 @@ export default function Slammys2026ResultsPage() {
                         }
                       >
                         <td className="px-3 py-3 font-mono text-gray-500 dark:text-gray-400">
-                          {v.id}
+                          {data.votes.length - idx}
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap text-gray-600 dark:text-gray-400">
                           {formatTimestamp(v.createdAt)}
