@@ -85,6 +85,7 @@ const getEventLogo = (ev) => {
   if (ev.image_url) return ev.image_url;
   if (ev.ple_image_url) return ev.ple_image_url;
   if (ev.ple_id && pleImageMap[ev.ple_id]) return pleImageMap[ev.ple_id];
+  if (ev.show_image_url) return ev.show_image_url;
   if (ev.show_id && showImageMap[ev.show_id]) return showImageMap[ev.show_id];
   return null;
 };

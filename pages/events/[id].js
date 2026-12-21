@@ -17,6 +17,7 @@ const showNameMap = {
   3: "NXT",
   4: "Speed",
   5: "WWE Live",
+  6: "AAA",
 };
 
 const showImageMap = {
@@ -25,6 +26,7 @@ const showImageMap = {
   3: `${BLOB_BASE_URL}/nxt.png`,
   4: `${BLOB_BASE_URL}/speed.png`,
   5: `${BLOB_BASE_URL}/wwelive.png`,
+  6: `${BLOB_BASE_URL}/AAA.png`,
 };
 
 const pleImageMap = {
@@ -49,9 +51,12 @@ export async function getServerSideProps({ params, res }) {
       [rawMatches],
     ] = await Promise.all([
       pool.query(
-        `SELECT e.id, e.name, e.event_type, e.event_date, e.image_url, e.show_id, e.ple_id, p.image_url AS ple_image_url, p.name AS ple_name
-         FROM events e 
+        `SELECT e.id, e.name, e.event_type, e.event_date, e.image_url, e.show_id, e.ple_id,
+                p.image_url AS ple_image_url, p.name AS ple_name,
+                s.image_url AS show_image_url, s.name AS show_name
+         FROM events e
          LEFT JOIN ples p ON e.ple_id = p.id
+         LEFT JOIN shows s ON e.show_id = s.id
          WHERE e.id = ?`,
         [eventId]
       ),
@@ -109,18 +114,23 @@ export async function getServerSideProps({ params, res }) {
       name:          eventRow.name,
       event_type:    eventRow.event_type,
       event_date:    eventDate.toISOString(),
-      image_url:     eventRow.image_url || null,
-      ple_image_url: eventRow.ple_image_url || null,
-      show_id:       showId || null,
-      ple_id:        pleId || null,
+      image_url:      eventRow.image_url || null,
+      ple_image_url:  eventRow.ple_image_url || null,
+      show_image_url: eventRow.show_image_url || null,
+      show_id:        showId || null,
+      ple_id:         pleId || null,
     };
 
     const getAdjacent = async (condition, paramsArr, isNext) => {
       const order = isNext ? "ASC" : "DESC";
       const operator = isNext ? ">" : "<";
       const query = `
-        SELECT e.id, e.name, e.event_type, e.show_id, e.ple_id, e.image_url, p.image_url AS ple_image_url, p.name AS ple_name
-        FROM events e LEFT JOIN ples p ON e.ple_id = p.id
+        SELECT e.id, e.name, e.event_type, e.show_id, e.ple_id, e.image_url,
+               p.image_url AS ple_image_url, p.name AS ple_name,
+               s.image_url AS show_image_url
+        FROM events e
+        LEFT JOIN ples p ON e.ple_id = p.id
+        LEFT JOIN shows s ON e.show_id = s.id
         WHERE (e.event_date ${operator} ? OR (e.event_date = ? AND e.id ${operator} ?))
         ${condition ? `AND ${condition}` : ""}
         ORDER BY e.event_date ${order}, e.id ${order} LIMIT 1
@@ -156,7 +166,7 @@ export async function getServerSideProps({ params, res }) {
         getAdjacent("e.show_id = ?", [showId], false),
         getAdjacent("e.show_id = ?", [showId], true),
       ]);
-      showNavLabel = `${showNameMap[showId] || 'Show'} Chronology`;
+      showNavLabel = `${eventRow.show_name || showNameMap[showId] || 'Show'} Chronology`;
     }
 
     // 3. FRANCHISE Chronology & GLOBAL PLE Chronology
@@ -254,6 +264,7 @@ export default function EventDetail({ error, event, matches, nav }) {
     if (ev.image_url) return ev.image_url;
     if (ev.ple_image_url) return ev.ple_image_url;
     if (ev.ple_id && pleImageMap[ev.ple_id]) return pleImageMap[ev.ple_id];
+    if (ev.show_image_url) return ev.show_image_url;
     if (ev.show_id && showImageMap[ev.show_id]) return showImageMap[ev.show_id];
     return null;
   };

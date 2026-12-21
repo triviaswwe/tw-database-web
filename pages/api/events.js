@@ -61,6 +61,7 @@ export default async function handler(req, res) {
            events.*,
            events.image_url AS event_image_url,
            shows.name       AS show_name,
+           shows.image_url  AS show_image_url,
            ples.image_url   AS ple_image_url
          FROM events
          LEFT JOIN shows ON events.show_id = shows.id
@@ -147,6 +148,7 @@ export default async function handler(req, res) {
          events.*,
          events.image_url     AS event_image_url,
          shows.name           AS show_name,
+         shows.image_url      AS show_image_url,
          ples.image_url       AS ple_image_url
        FROM events
        LEFT JOIN shows ON events.show_id = shows.id
