@@ -8,16 +8,27 @@ import { ArrowRight, Trophy } from "lucide-react";
 import ChampionsSection from "../components/ChampionsSection";
 import { getCurrentChampions } from "../lib/champions";
 import {
-  SLAMMY_2026_CLOSE_LABEL,
+  getSlammy2026Countdown,
   isSlammy2026VotingClosed,
 } from "../lib/slammys2026";
 
 
 export default function Home({ champions, isDark, initialSlammyClosed = false }) {
   const [isSlammyClosed, setIsSlammyClosed] = useState(initialSlammyClosed);
+  const [countdown, setCountdown] = useState(null);
 
   useEffect(() => {
-    setIsSlammyClosed(isSlammy2026VotingClosed());
+    const update = () => {
+      const next = getSlammy2026Countdown();
+      setIsSlammyClosed(next.closed);
+      setCountdown(next.closed ? null : next);
+      return next.closed;
+    };
+    if (update()) return;
+    const id = setInterval(() => {
+      if (update()) clearInterval(id);
+    }, 1000);
+    return () => clearInterval(id);
   }, []);
 
   return (
@@ -48,8 +59,34 @@ export default function Home({ champions, isDark, initialSlammyClosed = false })
               <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
                 {isSlammyClosed
                   ? "Gracias a todos por participar. Pronto se anunciarán los ganadores."
-                  : `Elige lo mejor del año en las 6 categorías oficiales de Trivias WWE. Cierre: ${SLAMMY_2026_CLOSE_LABEL}.`}
+                  : "Elige lo mejor del año en las 6 categorías oficiales de Trivias WWE."}
               </p>
+              {!isSlammyClosed && countdown && (
+                <div
+                  className="mt-3 flex items-center justify-center md:justify-start gap-2"
+                  aria-label="Tiempo restante para votar"
+                >
+                  <span className="text-xs font-semibold uppercase tracking-wide text-amber-900/80 dark:text-amber-300/90">
+                    Cierra en:
+                  </span>
+                  <div className="inline-flex items-center gap-1.5 font-mono text-xs sm:text-sm font-bold">
+                    {[
+                      { value: countdown.days, unit: "d" },
+                      { value: countdown.hours, unit: "h" },
+                      { value: countdown.minutes, unit: "m" },
+                      { value: countdown.seconds, unit: "s" },
+                    ].map(({ value, unit }) => (
+                      <span
+                        key={unit}
+                        className="px-2 py-0.5 rounded-md bg-amber-200/80 dark:bg-zinc-800 text-amber-950 dark:text-amber-300 border border-amber-300/70 dark:border-amber-500/30"
+                      >
+                        {String(value).padStart(2, "0")}
+                        {unit}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

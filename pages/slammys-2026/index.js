@@ -166,11 +166,6 @@ export default function Slammys2026Page({
           para premiar a los mejores luchadores, tag teams, luchas y momentos.
           Recuerda votar con objetividad.
         </p>
-        <p className="mt-2 text-xs text-amber-800 dark:text-amber-300 font-medium">
-          {isClosed
-            ? `Las votaciones cerraron el ${SLAMMY_2026_CLOSE_LABEL}.`
-            : `Solo se permite un voto por persona (correo electrónico e IP). Cierre automático: ${SLAMMY_2026_CLOSE_LABEL}.`}
-        </p>
       </div>
 
       {isClosed && !receipt ? (

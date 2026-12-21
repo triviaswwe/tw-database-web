@@ -4,6 +4,7 @@ import {
   SLAMMY_2026_CLOSE_AT,
   SLAMMY_2026_CLOSE_MS,
   getClientIp,
+  getSlammy2026Countdown,
   isSlammy2026VotingClosed,
   splitNomineeLabel,
   validateVotePayload,
@@ -159,5 +160,23 @@ assert.equal(new Date(SLAMMY_2026_CLOSE_AT).toISOString(), "2026-12-28T03:00:00.
 assert.equal(isSlammy2026VotingClosed(SLAMMY_2026_CLOSE_MS - 1), false);
 assert.equal(isSlammy2026VotingClosed(SLAMMY_2026_CLOSE_MS), true);
 assert.equal(isSlammy2026VotingClosed(SLAMMY_2026_CLOSE_MS + 1), true);
+assert.deepEqual(
+  getSlammy2026Countdown(SLAMMY_2026_CLOSE_MS - (2 * 86400 + 3 * 3600 + 4 * 60 + 5) * 1000),
+  { closed: false, days: 2, hours: 3, minutes: 4, seconds: 5 }
+);
+assert.deepEqual(getSlammy2026Countdown(SLAMMY_2026_CLOSE_MS - 500), {
+  closed: false,
+  days: 0,
+  hours: 0,
+  minutes: 0,
+  seconds: 1,
+});
+assert.deepEqual(getSlammy2026Countdown(SLAMMY_2026_CLOSE_MS), {
+  closed: true,
+  days: 0,
+  hours: 0,
+  minutes: 0,
+  seconds: 0,
+});
 
 console.log("All Slammy 2026 helper checks passed.");
