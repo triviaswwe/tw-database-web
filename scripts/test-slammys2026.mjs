@@ -98,6 +98,17 @@ assert.equal(
   false
 );
 
+// Reject blocked email (case-insensitive)
+assert.equal(
+  validateVotePayload({
+    interpreterId: 1,
+    wrestlerId: 4,
+    email: "  LASSOEDUARDO.900@Gmail.com ",
+    votes: validVotes,
+  }).ok,
+  false
+);
+
 // Reject invalid email
 assert.equal(
   validateVotePayload({

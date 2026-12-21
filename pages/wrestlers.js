@@ -26,6 +26,8 @@ const activeBrandOptions = [
   { label: "RAW", value: "RAW" },
   { label: "SmackDown", value: "SmackDown" },
   { label: "NXT", value: "NXT" },
+  { label: "AAA", value: "AAA" },
+  { label: "Free Agents", value: "Free Agent" },
 ];
 
 // Fondos de brand actualizados con las rutas absolutas de Vercel Blob
@@ -44,8 +46,9 @@ export default function WrestlersPage() {
 
   // "all" | "active" | "inactive"
   const [mainTab, setMainTab] = useState("active");
-  // solo aplica cuando mainTab === "active": "" (All brands) | "RAW" | "SmackDown" | "NXT"
+  // solo aplica cuando mainTab === "active": "" (All brands) | "RAW" | "SmackDown" | "NXT" | "AAA" | "Free Agent"
   const [brandFilter, setBrandFilter] = useState("");
+  const [availableBrands, setAvailableBrands] = useState([]);
   const [nameFilter, setNameFilter] = useState("");
 
   useEffect(() => {
@@ -72,6 +75,9 @@ export default function WrestlersPage() {
         const data = await res.json();
         setWrestlers(data.wrestlers || []);
         setTotalPages(data.totalPages || 1);
+        if (Array.isArray(data.availableBrands)) {
+          setAvailableBrands(data.availableBrands);
+        }
       } catch (err) {
         console.error(err);
         setWrestlers([]);
@@ -93,6 +99,10 @@ export default function WrestlersPage() {
     setBrandFilter(value);
     setPage(1);
   };
+
+  const visibleBrandOptions = activeBrandOptions.filter(
+    ({ value }) => value === "" || availableBrands.includes(value),
+  );
 
   const renderPageButtons = () => {
     let start = Math.max(1, page - 1);
@@ -146,7 +156,7 @@ export default function WrestlersPage() {
         {/* Chips de brand, solo dentro de Active */}
         {mainTab === "active" && (
           <div className="mb-4 flex flex-wrap gap-2">
-            {activeBrandOptions.map(({ label, value }) => (
+            {visibleBrandOptions.map(({ label, value }) => (
               <button
                 key={value}
                 onClick={() => selectBrandFilter(value)}

@@ -11,6 +11,9 @@ import {
 
 export const config = { api: { bodyParser: false } };
 
+const ACTIVE_BRANDS = ['RAW', 'SmackDown', 'NXT', 'AAA', 'Free Agent'];
+const ACTIVE_BRANDS_IN = ACTIVE_BRANDS.map(() => '?').join(', ');
+
 export default async function handler(req, res) {
   if (rejectNonGet(req, res)) return;
 
@@ -20,7 +23,7 @@ export default async function handler(req, res) {
       maxLimit: 33,
     });
 
-    const brand = firstString(req.query.brand, 32); // valor exacto: 'RAW' | 'SmackDown' | 'NXT' | 'Alumni'
+    const brand = firstString(req.query.brand, 32); // valor exacto: 'RAW' | 'SmackDown' | 'NXT' | 'AAA' | 'Free Agent' | 'Alumni'
     const group = firstString(req.query.group, 16); // 'active' | 'inactive'
     const filter = sanitizeSearchTerm(req.query.filter, 80);
 
@@ -28,7 +31,8 @@ export default async function handler(req, res) {
     const params = [];
 
     if (group === 'active') {
-      where.push("w.brand IN ('RAW', 'SmackDown', 'NXT')");
+      where.push(`w.brand IN (${ACTIVE_BRANDS_IN})`);
+      params.push(...ACTIVE_BRANDS);
     } else if (group === 'inactive') {
       where.push("w.brand = 'Alumni'");
     } else if (brand) {
@@ -43,26 +47,33 @@ export default async function handler(req, res) {
 
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
-    const [[{ total }]] = await pool.query(
-      `SELECT COUNT(*) AS total
-       FROM wrestlers w
-       ${whereSql}`,
-      params
-    );
-
-    const [rows] = await pool.query(
-      `SELECT 
-         w.id, 
-         w.wrestler, 
-         w.brand, 
-         w.country, 
-         w.image_url
-       FROM wrestlers w
-       ${whereSql}
-       ORDER BY w.wrestler ASC
-       LIMIT ? OFFSET ?`,
-      [...params, limit, offset]
-    );
+    const [[[{ total }]], [rows], [brandRows]] = await Promise.all([
+      pool.query(
+        `SELECT COUNT(*) AS total
+         FROM wrestlers w
+         ${whereSql}`,
+        params
+      ),
+      pool.query(
+        `SELECT 
+           w.id, 
+           w.wrestler, 
+           w.brand, 
+           w.country, 
+           w.image_url
+         FROM wrestlers w
+         ${whereSql}
+         ORDER BY w.wrestler ASC
+         LIMIT ? OFFSET ?`,
+        [...params, limit, offset]
+      ),
+      pool.query(
+        `SELECT DISTINCT brand
+         FROM wrestlers
+         WHERE brand IN (${ACTIVE_BRANDS_IN})`,
+        ACTIVE_BRANDS
+      ),
+    ]);
 
     setCacheHeaders(res, 60);
     return res.status(200).json({
@@ -70,6 +81,7 @@ export default async function handler(req, res) {
       page,
       totalPages: Math.ceil(total / limit),
       wrestlers: rows,
+      availableBrands: brandRows.map((r) => r.brand),
     });
   } catch (err) {
     console.error(err);
