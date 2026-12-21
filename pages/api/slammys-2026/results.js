@@ -46,6 +46,7 @@ export default async function handler(req, res) {
     const [rows] = await pool.query(
       `SELECT
         id,
+        interpreter_id,
         voter_name,
         wrestler_id,
         pj_name,
@@ -64,8 +65,15 @@ export default async function handler(req, res) {
 
     const totalVotes = rows.length;
     const pjCounts = new Map();
+    const interpreterCounts = new Map();
     for (const row of rows) {
       pjCounts.set(row.wrestler_id, (pjCounts.get(row.wrestler_id) || 0) + 1);
+      if (row.interpreter_id) {
+        interpreterCounts.set(
+          row.interpreter_id,
+          (interpreterCounts.get(row.interpreter_id) || 0) + 1
+        );
+      }
     }
 
     const categories = SLAMMY_2026_CATEGORIES.map((cat) => {
@@ -95,7 +103,11 @@ export default async function handler(req, res) {
 
     const votes = rows.map((row) => ({
       id: row.id,
+      interpreterId: row.interpreter_id,
       voterName: row.voter_name,
+      duplicateInterpreter:
+        row.interpreter_id != null &&
+        (interpreterCounts.get(row.interpreter_id) || 0) > 1,
       wrestlerId: row.wrestler_id,
       pjName: row.pj_name,
       duplicatePj: (pjCounts.get(row.wrestler_id) || 0) > 1,

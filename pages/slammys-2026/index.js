@@ -31,11 +31,13 @@ import {
 const RECEIPT_STORAGE_KEY = "slammy_2026_receipt";
 
 export default function Slammys2026Page({
+  interpreters = [],
   wrestlers = [],
   initialVotingClosed = false,
 }) {
   const [isClosed, setIsClosed] = useState(initialVotingClosed);
-  const [voterName, setVoterName] = useState("");
+  const [selectedInterpreter, setSelectedInterpreter] = useState(null);
+  const [interpreterQuery, setInterpreterQuery] = useState("");
   const [selectedWrestler, setSelectedWrestler] = useState(null);
   const [wrestlerQuery, setWrestlerQuery] = useState("");
   const [email, setEmail] = useState("");
@@ -57,6 +59,12 @@ export default function Slammys2026Page({
       // ignore corrupted localStorage
     }
   }, []);
+
+  const filteredInterpreters = useMemo(() => {
+    const q = interpreterQuery.trim().toLowerCase();
+    if (!q) return interpreters;
+    return interpreters.filter((i) => i.name.toLowerCase().includes(q));
+  }, [interpreters, interpreterQuery]);
 
   const filteredWrestlers = useMemo(() => {
     const q = wrestlerQuery.trim().toLowerCase();
@@ -81,8 +89,8 @@ export default function Slammys2026Page({
     e.preventDefault();
     setError(null);
 
-    if (voterName.trim().length < 2) {
-      setError("Ingresa tu nombre para registrar el voto.");
+    if (!selectedInterpreter?.id) {
+      setError("Selecciona tu intérprete de la lista.");
       return;
     }
     if (!selectedWrestler?.id) {
@@ -107,7 +115,7 @@ export default function Slammys2026Page({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          voterName: voterName.trim(),
+          interpreterId: selectedInterpreter.id,
           wrestlerId: selectedWrestler.id,
           email: email.trim(),
           website,
@@ -123,7 +131,7 @@ export default function Slammys2026Page({
       }
 
       const nextReceipt = {
-        voterName: voterName.trim(),
+        voterName: data.voterName || selectedInterpreter.name,
         pjName: data.pjName || selectedWrestler.name,
         email: email.trim().toLowerCase(),
         votes,
@@ -273,27 +281,91 @@ export default function Slammys2026Page({
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Nombre */}
+              {/* Interpreter */}
               <div>
                 <label
-                  htmlFor="voter-name"
+                  htmlFor="voter-interpreter"
                   className="block text-sm font-semibold text-gray-800 dark:text-gray-200 mb-1.5"
                 >
-                  Nombre <span className="text-red-500">*</span>
+                  Intérprete <span className="text-red-500">*</span>
                 </label>
-                <input
-                  id="voter-name"
-                  type="text"
-                  required
-                  maxLength={120}
-                  placeholder="Tu nombre"
-                  value={voterName}
-                  onChange={(e) => {
-                    setVoterName(e.target.value);
+                <Combobox
+                  value={selectedInterpreter}
+                  onChange={(val) => {
+                    setSelectedInterpreter(val);
                     if (error) setError(null);
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-950 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
-                />
+                  onClose={() => setInterpreterQuery("")}
+                >
+                  <div className="relative">
+                    <ComboboxInput
+                      id="voter-interpreter"
+                      displayValue={(i) => i?.name || ""}
+                      onChange={(e) => setInterpreterQuery(e.target.value)}
+                      placeholder="Busca y selecciona tu intérprete..."
+                      className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-gray-300 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-950 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500"
+                    />
+                    <ComboboxButton
+                      aria-label="Desplegar lista de intérpretes"
+                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 dark:text-gray-400"
+                    >
+                      <ChevronDown size={18} />
+                    </ComboboxButton>
+
+                    <ComboboxOptions className="absolute z-40 mt-1.5 max-h-60 w-full overflow-auto rounded-xl border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-1 shadow-xl focus:outline-none text-sm">
+                      {filteredInterpreters.length === 0 ? (
+                        <div className="px-3 py-2 text-gray-500 dark:text-gray-400 text-xs">
+                          No se encontraron intérpretes.
+                        </div>
+                      ) : (
+                        filteredInterpreters.map((i) => (
+                          <ComboboxOption
+                            key={i.id}
+                            value={i}
+                            className={({ focus }) =>
+                              `flex items-center justify-between gap-2 rounded-lg px-3 py-2 cursor-pointer select-none ${
+                                focus
+                                  ? "bg-amber-100 text-amber-950 dark:bg-amber-500/20 dark:text-amber-100"
+                                  : "text-gray-900 dark:text-gray-100"
+                              }`
+                            }
+                          >
+                            {({ selected }) => (
+                              <>
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    className={`truncate ${
+                                      selected ? "font-bold" : "font-medium"
+                                    }`}
+                                  >
+                                    {i.name}
+                                  </span>
+                                  {i.status && (
+                                    <span
+                                      className={`shrink-0 text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded ${
+                                        i.status === "Active"
+                                          ? "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300"
+                                          : "bg-gray-200 text-gray-700 dark:bg-zinc-800 dark:text-gray-300"
+                                      }`}
+                                    >
+                                      {i.status}
+                                    </span>
+                                  )}
+                                </div>
+                                {selected && (
+                                  <Check
+                                    size={16}
+                                    className="shrink-0 text-amber-600 dark:text-amber-400"
+                                  />
+                                )}
+                              </>
+                            )}
+                          </ComboboxOption>
+                        ))
+                      )}
+                    </ComboboxOptions>
+                  </div>
+                </Combobox>
               </div>
 
               {/* Correo electrónico */}
@@ -547,12 +619,22 @@ export default function Slammys2026Page({
 }
 
 export async function getStaticProps() {
-  const rows = await query(
-    "SELECT id, wrestler AS name, brand FROM wrestlers ORDER BY wrestler ASC"
-  );
+  const [interpreterRows, wrestlerRows] = await Promise.all([
+    query(
+      "SELECT id, interpreter AS name, status FROM interpreters ORDER BY interpreter ASC"
+    ),
+    query(
+      "SELECT id, wrestler AS name, brand FROM wrestlers ORDER BY wrestler ASC"
+    ),
+  ]);
   return {
     props: {
-      wrestlers: rows.map((r) => ({
+      interpreters: interpreterRows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        status: r.status || null,
+      })),
+      wrestlers: wrestlerRows.map((r) => ({
         id: r.id,
         name: r.name,
         brand: r.brand || null,

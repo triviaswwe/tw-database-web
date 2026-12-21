@@ -64,21 +64,21 @@ const validVotes = Object.fromEntries(
   SLAMMY_2026_CATEGORIES.map((c) => [c.key, c.nominees[0]])
 );
 const validResult = validateVotePayload({
-  voterName: "  Lucas   Pérez  ",
+  interpreterId: "1",
   wrestlerId: "4",
   email: "  USER@Example.COM ",
   website: "",
   votes: validVotes,
 });
 assert.equal(validResult.ok, true);
-assert.equal(validResult.data.voterName, "Lucas Pérez");
+assert.equal(validResult.data.interpreterId, 1);
 assert.equal(validResult.data.wrestlerId, 4);
 assert.equal(validResult.data.email, "user@example.com");
 
 // Reject honeypot
 assert.equal(
   validateVotePayload({
-    voterName: "Bot",
+    interpreterId: 1,
     wrestlerId: 4,
     email: "bot@example.com",
     website: "https://spam.example",
@@ -87,10 +87,21 @@ assert.equal(
   false
 );
 
+// Reject invalid interpreterId
+assert.equal(
+  validateVotePayload({
+    interpreterId: 0,
+    wrestlerId: 4,
+    email: "lucas@example.com",
+    votes: validVotes,
+  }).ok,
+  false
+);
+
 // Reject invalid email
 assert.equal(
   validateVotePayload({
-    voterName: "Lucas",
+    interpreterId: 1,
     wrestlerId: 4,
     email: "not-an-email",
     votes: validVotes,
@@ -101,7 +112,7 @@ assert.equal(
 // Reject invalid wrestlerId
 assert.equal(
   validateVotePayload({
-    voterName: "Lucas",
+    interpreterId: 1,
     wrestlerId: -1,
     email: "lucas@example.com",
     votes: validVotes,
@@ -114,7 +125,7 @@ const missingVotes = { ...validVotes };
 delete missingVotes.omg;
 assert.equal(
   validateVotePayload({
-    voterName: "Lucas",
+    interpreterId: 1,
     wrestlerId: 4,
     email: "lucas@example.com",
     votes: missingVotes,
@@ -125,7 +136,7 @@ assert.equal(
 // Reject tampered nominee
 assert.equal(
   validateVotePayload({
-    voterName: "Lucas",
+    interpreterId: 1,
     wrestlerId: 4,
     email: "lucas@example.com",
     votes: { ...validVotes, superstar: "Not Nominated" },

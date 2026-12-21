@@ -43,7 +43,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "No se pudo verificar la IP de conexión." });
   }
 
-  const { voterName, wrestlerId, email, votes } = parsed.data;
+  const { interpreterId, wrestlerId, email, votes } = parsed.data;
   const userAgent =
     typeof req.headers["user-agent"] === "string"
       ? req.headers["user-agent"].slice(0, 255) || null
@@ -51,6 +51,15 @@ export default async function handler(req, res) {
 
   try {
     await ensureSlammyVotesTable(pool);
+
+    const [iRows] = await pool.query(
+      "SELECT id, interpreter FROM interpreters WHERE id = ? LIMIT 1",
+      [interpreterId]
+    );
+    if (!iRows.length) {
+      return res.status(400).json({ error: "El intérprete seleccionado no es válido." });
+    }
+    const voterName = iRows[0].interpreter;
 
     const [wRows] = await pool.query(
       "SELECT id, wrestler FROM wrestlers WHERE id = ? LIMIT 1",
@@ -71,10 +80,11 @@ export default async function handler(req, res) {
 
     await pool.query(
       `INSERT INTO slammy_votes_2026 (
-        voter_name, wrestler_id, pj_name, email, ip_address, user_agent,
+        interpreter_id, voter_name, wrestler_id, pj_name, email, ip_address, user_agent,
         superstar_vote, tag_team_vote, match_vote, rivalry_vote, rookie_vote, omg_vote
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
+        interpreterId,
         voterName,
         wrestlerId,
         pjName,
@@ -90,7 +100,7 @@ export default async function handler(req, res) {
       ]
     );
 
-    return res.status(201).json({ ok: true, pjName });
+    return res.status(201).json({ ok: true, voterName, pjName });
   } catch (err) {
     if (err?.code === "ER_DUP_ENTRY" || err?.errno === 1062) {
       return res.status(409).json({ error: DUPLICATE_ERROR });

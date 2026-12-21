@@ -286,7 +286,7 @@ export default function Slammys2026ResultsPage() {
                       Fecha
                     </th>
                     <th className="px-3 py-3 border-b border-gray-200 dark:border-zinc-800">
-                      Nombre
+                      Intérprete
                     </th>
                     <th className="px-3 py-3 border-b border-gray-200 dark:border-zinc-800">
                       PJ
@@ -334,7 +334,14 @@ export default function Slammys2026ResultsPage() {
                           {formatTimestamp(v.createdAt)}
                         </td>
                         <td className="px-3 py-3 font-semibold text-gray-900 dark:text-white whitespace-nowrap">
-                          {v.voterName}
+                          <div className="flex items-center gap-1.5">
+                            <span>{v.voterName}</span>
+                            {v.duplicateInterpreter && (
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase bg-red-100 text-red-700 dark:bg-red-900/50 dark:text-red-300">
+                                Intérprete repetido
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
