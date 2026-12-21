@@ -52,23 +52,22 @@ export default async function handler(req, res) {
   try {
     await ensureSlammyVotesTable(pool);
 
-    const [iRows] = await pool.query(
-      "SELECT id, interpreter FROM interpreters WHERE id = ? LIMIT 1",
-      [interpreterId]
+    const [pairRows] = await pool.query(
+      `SELECT i.interpreter AS voter_name, w.wrestler AS pj_name
+       FROM wrestler_interpreter wi
+       JOIN interpreters i ON i.id = wi.interpreter_id
+       JOIN wrestlers w ON w.id = wi.wrestler_id
+       WHERE wi.interpreter_id = ? AND wi.wrestler_id = ?
+       LIMIT 1`,
+      [interpreterId, wrestlerId]
     );
-    if (!iRows.length) {
-      return res.status(400).json({ error: "El intérprete seleccionado no es válido." });
+    if (!pairRows.length) {
+      return res.status(400).json({
+        error:
+          "El PJ seleccionado no está vinculado al intérprete elegido. Verifica tus datos para poder votar.",
+      });
     }
-    const voterName = iRows[0].interpreter;
-
-    const [wRows] = await pool.query(
-      "SELECT id, wrestler FROM wrestlers WHERE id = ? LIMIT 1",
-      [wrestlerId]
-    );
-    if (!wRows.length) {
-      return res.status(400).json({ error: "El PJ seleccionado no es válido." });
-    }
-    const pjName = wRows[0].wrestler;
+    const { voter_name: voterName, pj_name: pjName } = pairRows[0];
 
     const [dupRows] = await pool.query(
       "SELECT id FROM slammy_votes_2026 WHERE email = ? OR ip_address = ? LIMIT 1",
