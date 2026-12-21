@@ -167,3 +167,10 @@ html:not(.dark) .eapps-instagram-feed {
 [data-capturing="true"] .inline-flex {
   white-space: nowrap !important;
 }
+
+/* Contraste en modo claro para logos de eventos */
+html:not(.dark) .logo-light-contrast {
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.95))
+    drop-shadow(0 0 1.5px rgba(0, 0, 0, 0.8))
+    drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}

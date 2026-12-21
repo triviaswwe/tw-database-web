@@ -275,7 +275,7 @@ export default function EventDetail({ error, event, matches, nav }) {
     const src = getEventLogo(ev);
     if (!src) return <div className={className} />;
     const cleanClass = className.replace("object-contain", "").replace("drop-shadow-md", "").replace("opacity-50", "").trim();
-    const imageClass = `object-contain ${className.includes("drop-shadow-md") ? "drop-shadow-md" : ""} ${className.includes("opacity-50") ? "opacity-50" : ""}`.trim();
+    const imageClass = `object-contain ${className.includes("drop-shadow-md") ? "drop-shadow-md" : ""} ${className.includes("opacity-50") ? "opacity-50" : ""} logo-light-contrast`.trim();
     return (
       <div className={`relative ${cleanClass}`}>
         <Image src={src} alt={ev.name || ""} fill sizes="100px" className={imageClass} />
@@ -348,7 +348,7 @@ export default function EventDetail({ error, event, matches, nav }) {
                   alt={`${event.name} logo`}
                   width={600}
                   height={600}
-                  className="w-full h-auto object-contain"
+                  className="w-full h-auto object-contain logo-light-contrast"
                 />
               </div>
             )}

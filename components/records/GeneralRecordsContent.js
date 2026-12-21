@@ -586,7 +586,7 @@ export default function GeneralRecordsContent({
         alt={alt}
         width={64}
         height={24}
-        className="h-5 w-auto object-contain inline-block"
+        className={`h-5 w-auto object-contain inline-block ${logoSrc === SHOW_LOGOS.raw ? "logo-light-contrast" : ""}`}
       />
       <span>Records</span>
     </span>

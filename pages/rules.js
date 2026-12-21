@@ -98,7 +98,7 @@ export default function Rules() {
               <span className="w-4 h-4 bg-red-600 rounded-full shadow-sm flex-shrink-0"></span> 
               <div>
                 <div className="mb-1">
-                  <Image src={`${BLOB_BASE_URL}/raw.png`} alt="RAW" width={70} height={25} className="h-6 w-auto object-contain" />
+                  <Image src={`${BLOB_BASE_URL}/raw.png`} alt="RAW" width={70} height={25} className="h-6 w-auto object-contain logo-light-contrast" />
                 </div>
                 <span className="text-sm text-gray-500 dark:text-gray-400">Lunes 20:00hs (ARG)</span>
               </div>

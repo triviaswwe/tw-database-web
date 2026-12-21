@@ -593,7 +593,7 @@ export default function EventsView({
                               alt="Event logo"
                               fill
                               sizes="64px"
-                              className="object-contain"
+                              className="object-contain logo-light-contrast"
                             />
                           </div>
                         )}
@@ -877,7 +877,7 @@ export default function EventsView({
                                           alt={ev.name}
                                           fill
                                           sizes="(max-width: 640px) 256px, 120px"
-                                          className="object-contain"
+                                          className="object-contain logo-light-contrast"
                                         />
                                       </div>
                                     ) : (
