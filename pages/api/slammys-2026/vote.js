@@ -4,6 +4,7 @@ import pool, { setNoStoreHeaders } from "../../../lib/db";
 import {
   ensureSlammyVotesTable,
   getClientIp,
+  isSlammy2026VotingClosed,
   validateVotePayload,
 } from "../../../lib/slammys2026";
 
@@ -24,6 +25,12 @@ export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  if (isSlammy2026VotingClosed()) {
+    return res.status(403).json({
+      error: "Las votaciones de los Slammy Awards 2026 ya cerraron.",
+    });
   }
 
   const parsed = validateVotePayload(req.body);

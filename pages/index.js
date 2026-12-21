@@ -1,15 +1,24 @@
 // pages/index.js
 
+import { useEffect, useState } from "react";
 import Head from "next/head";
 import Link from "next/link";
 import Script from "next/script";
 import { ArrowRight, Trophy } from "lucide-react";
 import ChampionsSection from "../components/ChampionsSection";
 import { getCurrentChampions } from "../lib/champions";
+import {
+  SLAMMY_2026_CLOSE_LABEL,
+  isSlammy2026VotingClosed,
+} from "../lib/slammys2026";
 
 
-export default function Home({ champions, isDark }) {
-  // We no longer need the embed.js useEffect because we use direct iframes.
+export default function Home({ champions, isDark, initialSlammyClosed = false }) {
+  const [isSlammyClosed, setIsSlammyClosed] = useState(initialSlammyClosed);
+
+  useEffect(() => {
+    setIsSlammyClosed(isSlammy2026VotingClosed());
+  }, []);
 
   return (
     <div className="py-6 px-4 max-w-5xl mx-auto overflow-hidden">
@@ -32,21 +41,27 @@ export default function Home({ champions, isDark }) {
                 Slammy Awards 2026
               </span>
               <h2 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white leading-tight">
-                ¡Ya están abiertas las votaciones a los Slammy Awards 2026!
+                {isSlammyClosed
+                  ? "Las votaciones a los Slammy Awards 2026 ya cerraron"
+                  : "¡Ya están abiertas las votaciones a los Slammy Awards 2026!"}
               </h2>
               <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">
-                Elige lo mejor del año en las 6 categorías oficiales de Trivias WWE.
+                {isSlammyClosed
+                  ? "Gracias a todos por participar. Pronto se anunciarán los ganadores."
+                  : `Elige lo mejor del año en las 6 categorías oficiales de Trivias WWE. Cierre: ${SLAMMY_2026_CLOSE_LABEL}.`}
               </p>
             </div>
           </div>
 
-          <Link
-            href="/slammys-2026"
-            className="flex-shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition-colors shadow-sm"
-          >
-            Votar ahora
-            <ArrowRight size={18} />
-          </Link>
+          {!isSlammyClosed && (
+            <Link
+              href="/slammys-2026"
+              className="flex-shrink-0 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition-colors shadow-sm"
+            >
+              Votar ahora
+              <ArrowRight size={18} />
+            </Link>
+          )}
         </div>
       </section>
 
@@ -101,7 +116,10 @@ export default function Home({ champions, isDark }) {
 export async function getStaticProps() {
   const champions = await getCurrentChampions();
   return {
-    props: { champions },
+    props: {
+      champions,
+      initialSlammyClosed: isSlammy2026VotingClosed(),
+    },
     revalidate: 300,
   };
 }

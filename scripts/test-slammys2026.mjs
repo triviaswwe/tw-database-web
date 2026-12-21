@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import {
   SLAMMY_2026_CATEGORIES,
+  SLAMMY_2026_CLOSE_AT,
+  SLAMMY_2026_CLOSE_MS,
   getClientIp,
+  isSlammy2026VotingClosed,
   splitNomineeLabel,
   validateVotePayload,
   verifyAdminKey,
@@ -150,5 +153,11 @@ assert.deepEqual(verifyAdminKey("secret", "secret"), {
   configured: true,
   valid: true,
 });
+
+// 5. Closing deadline (2026-12-28 00:00 ART = 2026-12-28T03:00:00.000Z)
+assert.equal(new Date(SLAMMY_2026_CLOSE_AT).toISOString(), "2026-12-28T03:00:00.000Z");
+assert.equal(isSlammy2026VotingClosed(SLAMMY_2026_CLOSE_MS - 1), false);
+assert.equal(isSlammy2026VotingClosed(SLAMMY_2026_CLOSE_MS), true);
+assert.equal(isSlammy2026VotingClosed(SLAMMY_2026_CLOSE_MS + 1), true);
 
 console.log("All Slammy 2026 helper checks passed.");

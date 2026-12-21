@@ -16,18 +16,25 @@ import {
   CheckCircle2,
   ChevronDown,
   Loader2,
+  Lock,
   Trophy,
 } from "lucide-react";
 import { query } from "../../lib/db";
 import { WRESTLER_ALIASES } from "../../lib/matchUtils";
 import {
   SLAMMY_2026_CATEGORIES,
+  SLAMMY_2026_CLOSE_LABEL,
+  isSlammy2026VotingClosed,
   splitNomineeLabel,
 } from "../../lib/slammys2026";
 
 const RECEIPT_STORAGE_KEY = "slammy_2026_receipt";
 
-export default function Slammys2026Page({ wrestlers = [] }) {
+export default function Slammys2026Page({
+  wrestlers = [],
+  initialVotingClosed = false,
+}) {
+  const [isClosed, setIsClosed] = useState(initialVotingClosed);
   const [voterName, setVoterName] = useState("");
   const [selectedWrestler, setSelectedWrestler] = useState(null);
   const [wrestlerQuery, setWrestlerQuery] = useState("");
@@ -39,6 +46,7 @@ export default function Slammys2026Page({ wrestlers = [] }) {
   const [receipt, setReceipt] = useState(null);
 
   useEffect(() => {
+    setIsClosed(isSlammy2026VotingClosed());
     try {
       const saved = localStorage.getItem(RECEIPT_STORAGE_KEY);
       if (saved) {
@@ -109,6 +117,7 @@ export default function Slammys2026Page({ wrestlers = [] }) {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 403) setIsClosed(true);
         setError(data.error || "No se pudo registrar tu voto.");
         return;
       }
@@ -158,11 +167,40 @@ export default function Slammys2026Page({ wrestlers = [] }) {
           Recuerda votar con objetividad.
         </p>
         <p className="mt-2 text-xs text-amber-800 dark:text-amber-300 font-medium">
-          Solo se permite un voto por persona (se valida por correo electrónico y dirección IP).
+          {isClosed
+            ? `Las votaciones cerraron el ${SLAMMY_2026_CLOSE_LABEL}.`
+            : `Solo se permite un voto por persona (correo electrónico e IP). Cierre automático: ${SLAMMY_2026_CLOSE_LABEL}.`}
         </p>
       </div>
 
-      {receipt ? (
+      {isClosed && !receipt ? (
+        <div className="rounded-2xl border border-amber-300 dark:border-amber-500/40 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm text-center">
+          <div className="mx-auto mb-3 w-12 h-12 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300 flex items-center justify-center">
+            <Lock size={24} />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
+            Votaciones cerradas
+          </h2>
+          <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 max-w-lg mx-auto">
+            El plazo para votar en los Slammy Awards 2026 finalizó el{" "}
+            <strong>{SLAMMY_2026_CLOSE_LABEL}</strong>. ¡Gracias a todos los que participaron!
+          </p>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/"
+              className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-sm transition-colors"
+            >
+              Volver al inicio
+            </Link>
+            <Link
+              href="/records/slammy-awards"
+              className="px-5 py-2.5 rounded-xl border border-gray-300 dark:border-zinc-700 hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-800 dark:text-gray-200 font-semibold text-sm transition-colors"
+            >
+              Ver historial de Slammys
+            </Link>
+          </div>
+        </div>
+      ) : receipt ? (
         <div className="rounded-2xl border border-green-300 dark:border-green-700/60 bg-white dark:bg-zinc-900 p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col items-center text-center mb-6">
             <CheckCircle2
@@ -524,6 +562,7 @@ export async function getStaticProps() {
         name: r.name,
         brand: r.brand || null,
       })),
+      initialVotingClosed: isSlammy2026VotingClosed(),
     },
     revalidate: 300,
   };
