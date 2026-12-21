@@ -64,6 +64,7 @@ const showImageMap = {
   3: `${BLOB_BASE_URL}/nxt.png`,
   4: `${BLOB_BASE_URL}/speed.png`,
   5: `${BLOB_BASE_URL}/wwelive.png`,
+  6: `${BLOB_BASE_URL}/AAA.png`,
 };
 
 // Mapea ple_id a archivo de imagen en Vercel Blob
