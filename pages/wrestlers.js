@@ -35,6 +35,7 @@ const BRAND_BACKGROUNDS = {
   RAW: `${BLOB_BASE_URL}/brands/wrestlers_bg_raw.png`,
   SmackDown: `${BLOB_BASE_URL}/brands/wrestlers_bg_smackdown.png`,
   NXT: `${BLOB_BASE_URL}/brands/wrestlers_bg_nxt.png`,
+  AAA: `${BLOB_BASE_URL}/brands/wrestlers_bg_aaa.png`,
   Alumni: `${BLOB_BASE_URL}/brands/wrestlers_bg_alumni.png`,
 };
 
