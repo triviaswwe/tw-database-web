@@ -19,17 +19,7 @@ function DistinctionSideCell({ side, isWrestler }) {
   const stables = side.stables || [];
   const inlineEntities = isWrestler ? side.inlineWrestlers : side.inlineInterpreters;
   const displayEntities = isWrestler ? side.displayWrestlers : side.displayInterpreters;
-
-  // For WarGames in "Per Interpreter" mode, show the participating interpreters in parentheses
-  const warGamesInterpreterSublist =
-    !isWrestler && stables.length > 0 && (!displayEntities || displayEntities.length === 0)
-      ? (side.allParticipants || []).map((p) => p.interpreter).filter(Boolean)
-      : [];
-
-  const subEntities =
-    displayEntities && displayEntities.length > 0
-      ? displayEntities
-      : warGamesInterpreterSublist;
+  const subEntities = displayEntities || [];
 
   if (stables.length > 0) {
     const topNodes = [
