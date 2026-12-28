@@ -654,7 +654,7 @@ export default function SlammyAwardsContent({ data }) {
                 </th>
 
                 <th
-                  className="px-4 py-3 text-center border border-gray-200 dark:border-gray-800 w-24 cursor-pointer hover:bg-gray-200 dark:hover:bg-zinc-800 transition-colors select-none"
+                  className="px-4 py-3 text-center border border-gray-200 dark:border-gray-800 border-x-2 border-x-blue-200 dark:border-x-sky-800/70 bg-blue-50 dark:bg-sky-950/50 text-blue-800 dark:text-sky-300 w-24 cursor-pointer hover:bg-blue-100 dark:hover:bg-sky-900/60 transition-colors select-none"
                   onClick={() => handleSort("total")}
                 >
                   <div className="flex items-center justify-center gap-1">
@@ -735,7 +735,7 @@ export default function SlammyAwardsContent({ data }) {
                         </Link>
                       </td>
 
-                      <td className="px-4 py-3 text-center border border-gray-200 dark:border-gray-800 text-sm font-mono font-bold text-gray-900 dark:text-white">
+                      <td className="px-4 py-3 text-center border border-gray-200 dark:border-gray-800 border-x-2 border-x-blue-200/80 dark:border-x-sky-800/60 bg-blue-50/70 dark:bg-sky-950/30 text-base font-mono font-extrabold text-blue-900 dark:text-sky-200">
                         {item.total}
                       </td>
 
@@ -867,7 +867,7 @@ export default function SlammyAwardsContent({ data }) {
                 </th>
 
                 <th
-                  className="px-4 py-3 text-center border border-gray-200 dark:border-gray-800 w-24 cursor-pointer hover:bg-gray-200 dark:hover:bg-zinc-800 transition-colors select-none"
+                  className="px-4 py-3 text-center border border-gray-200 dark:border-gray-800 border-x-2 border-x-blue-200 dark:border-x-sky-800/70 bg-blue-50 dark:bg-sky-950/50 text-blue-800 dark:text-sky-300 w-24 cursor-pointer hover:bg-blue-100 dark:hover:bg-sky-900/60 transition-colors select-none"
                   onClick={() => handleCatSort("total")}
                 >
                   <div className="flex items-center justify-center gap-1">
@@ -948,7 +948,7 @@ export default function SlammyAwardsContent({ data }) {
                         </Link>
                       </td>
 
-                      <td className="px-4 py-3 text-center border border-gray-200 dark:border-gray-800 text-sm font-mono font-bold text-gray-900 dark:text-white">
+                      <td className="px-4 py-3 text-center border border-gray-200 dark:border-gray-800 border-x-2 border-x-blue-200/80 dark:border-x-sky-800/60 bg-blue-50/70 dark:bg-sky-950/30 text-base font-mono font-extrabold text-blue-900 dark:text-sky-200">
                         {item.total}
                       </td>
 
