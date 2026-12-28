@@ -2,7 +2,6 @@
 
 import pool, { setNoStoreHeaders } from "../../../lib/db";
 import {
-  ensureSlammyVotesTable,
   getClientIp,
   isSlammy2026VotingClosed,
   validateVotePayload,
@@ -50,8 +49,6 @@ export default async function handler(req, res) {
       : null;
 
   try {
-    await ensureSlammyVotesTable(pool);
-
     const [pairRows] = await pool.query(
       `SELECT i.interpreter AS voter_name, w.wrestler AS pj_name
        FROM wrestler_interpreter wi

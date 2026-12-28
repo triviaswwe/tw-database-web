@@ -19,3 +19,7 @@ CREATE TABLE IF NOT EXISTS slammy_votes_2026 (
   KEY idx_slammy2026_interpreter (interpreter_id),
   KEY idx_slammy2026_wrestler (wrestler_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+
+-- Recommended least-privilege grants for the web runtime DB user:
+-- GRANT SELECT ON `<db_name>`.* TO '<web_user>'@'%';
+-- GRANT INSERT ON `<db_name>`.slammy_votes_2026 TO '<web_user>'@'%';

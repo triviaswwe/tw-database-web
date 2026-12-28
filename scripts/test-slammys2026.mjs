@@ -3,12 +3,17 @@ import {
   SLAMMY_2026_CATEGORIES,
   SLAMMY_2026_CLOSE_AT,
   SLAMMY_2026_CLOSE_MS,
+  createAdminSessionToken,
+  createLoginRateLimiter,
   getClientIp,
+  getCookieValue,
   getSlammy2026Countdown,
+  isSameOriginRequest,
   isSlammy2026VotingClosed,
   splitNomineeLabel,
   validateVotePayload,
   verifyAdminKey,
+  verifyAdminSessionToken,
 } from "../lib/slammys2026.js";
 
 // 1. splitNomineeLabel
@@ -98,16 +103,18 @@ assert.equal(
   false
 );
 
-// Reject blocked email (case-insensitive)
+// Reject blocked email (case-insensitive via env override)
+process.env.SLAMMY_BLOCKED_EMAILS = "blocked@example.com";
 assert.equal(
   validateVotePayload({
     interpreterId: 1,
     wrestlerId: 4,
-    email: "  LASSOEDUARDO.900@Gmail.com ",
+    email: "  BLOCKED@Example.com ",
     votes: validVotes,
   }).ok,
   false
 );
+delete process.env.SLAMMY_BLOCKED_EMAILS;
 
 // Reject invalid email
 assert.equal(
@@ -200,5 +207,66 @@ assert.deepEqual(getSlammy2026Countdown(SLAMMY_2026_CLOSE_MS), {
   minutes: 0,
   seconds: 0,
 });
+
+// 6. Admin session token helpers
+const tokenNow = 1_700_000_000_000;
+const validToken = createAdminSessionToken("super-secret", tokenNow);
+assert.deepEqual(verifyAdminSessionToken(validToken, "", tokenNow), {
+  configured: false,
+  valid: false,
+});
+assert.deepEqual(verifyAdminSessionToken(validToken, "super-secret", tokenNow + 1000), {
+  configured: true,
+  valid: true,
+});
+assert.deepEqual(verifyAdminSessionToken(validToken, "wrong-secret", tokenNow + 1000), {
+  configured: true,
+  valid: false,
+});
+assert.deepEqual(
+  verifyAdminSessionToken(`${validToken.slice(0, -1)}0`, "super-secret", tokenNow + 1000),
+  { configured: true, valid: false }
+);
+assert.deepEqual(
+  verifyAdminSessionToken(validToken, "super-secret", tokenNow + 9 * 60 * 60 * 1000),
+  { configured: true, valid: false }
+);
+
+// 7. Cookie parsing
+assert.equal(getCookieValue({ cookies: { a: "1" } }, "a"), "1");
+assert.equal(
+  getCookieValue({ headers: { cookie: "foo=bar; slammy_admin_session=abc%2Edef; z=2" } }, "slammy_admin_session"),
+  "abc.def"
+);
+assert.equal(getCookieValue({ headers: {} }, "slammy_admin_session"), "");
+
+// 8. Same-origin check
+assert.equal(
+  isSameOriginRequest({ headers: { host: "triviaswwe.vercel.app", origin: "https://triviaswwe.vercel.app" } }),
+  true
+);
+assert.equal(
+  isSameOriginRequest({ headers: { host: "triviaswwe.vercel.app", origin: "https://evil.example" } }),
+  false
+);
+assert.equal(
+  isSameOriginRequest({ headers: { host: "triviaswwe.vercel.app", "sec-fetch-site": "cross-site" } }),
+  false
+);
+
+// 9. Login rate limiter
+const limiter = createLoginRateLimiter({ maxAttempts: 5, windowMs: 60_000 });
+const t0 = 1_700_000_000_000;
+for (let i = 0; i < 5; i++) {
+  assert.equal(limiter.check("203.0.113.1", t0).allowed, true);
+  limiter.recordFailure("203.0.113.1", t0);
+}
+const blocked = limiter.check("203.0.113.1", t0 + 1000);
+assert.equal(blocked.allowed, false);
+assert.ok(blocked.retryAfterSec > 0);
+assert.equal(limiter.check("203.0.113.1", t0 + 60_000).allowed, true);
+limiter.recordFailure("203.0.113.2", t0);
+limiter.reset("203.0.113.2");
+assert.equal(limiter.check("203.0.113.2", t0).allowed, true);
 
 console.log("All Slammy 2026 helper checks passed.");

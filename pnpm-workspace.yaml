@@ -1,0 +1,5 @@
+overrides:
+  mysql2: ">=3.25.0"
+  "source-map-js@<1.2.2": ">=1.2.2"
+  "semver@>=7.0.0 <7.8.6": ">=7.8.6"
+  "postcss-selector-parser@<6.1.6": ">=6.1.6"

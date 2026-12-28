@@ -6,24 +6,69 @@ import pool from "../../../lib/db";
 import { RecordsContentSkeleton } from "../../../components/Skeletons";
 import RecordsNav from "../../../components/records/RecordsNav";
 import SpecialMatchesContent from "../../../components/records/SpecialMatchesContent";
+import GeneralRecordsContent from "../../../components/records/GeneralRecordsContent";
 import { getSpecialMatchesData } from "../../../lib/records/getSpecialMatchesData";
+import {
+  getGeneralRecordsData,
+  fetchSharedGeneralRecordsData,
+} from "../../../lib/records/getGeneralRecordsData";
 
 const LEGACY_TYPE_SECTIONS = ["general", "slammy-awards", "distinctions"];
 const VALID_SPECIAL_TYPES = ["royal-rumble", "elimination-chamber"];
 
-export async function getServerSideProps(context) {
-  const { res, params } = context;
+export async function getStaticPaths() {
+  return { paths: [], fallback: "blocking" };
+}
 
+export async function getStaticProps({ params }) {
   const { section, type } = params || {};
 
   // Redirect legacy /records/[section]/wrestler|interpreter URLs to /records/[section]
-  if (LEGACY_TYPE_SECTIONS.includes(section)) {
+  if (
+    LEGACY_TYPE_SECTIONS.includes(section) &&
+    (type === "wrestler" || type === "interpreter")
+  ) {
     return {
       redirect: {
         destination: `/records/${section}`,
         permanent: false,
       },
     };
+  }
+
+  // Year-filtered General Records via path param (/records/general/2025) for CDN/ISR safety
+  if (section === "general" && typeof type === "string" && /^\d{4}$/.test(type)) {
+    const validYear = parseInt(type, 10);
+    const maxYear = new Date().getUTCFullYear() + 1;
+    if (validYear < 2020 || validYear > maxYear) {
+      return { notFound: true, revalidate: 300 };
+    }
+    try {
+      const sharedGeneralPromise = fetchSharedGeneralRecordsData(pool, validYear);
+      const [sharedGeneral, wData, iData] = await Promise.all([
+        sharedGeneralPromise,
+        getGeneralRecordsData(pool, "wrestler", sharedGeneralPromise, validYear),
+        getGeneralRecordsData(pool, "interpreter", sharedGeneralPromise, validYear),
+      ]);
+      const availableYears = sharedGeneral.availableYears || [];
+      if (!availableYears.includes(validYear)) {
+        return { notFound: true, revalidate: 300 };
+      }
+      return {
+        props: {
+          section,
+          type,
+          selectedYear: String(validYear),
+          data: JSON.parse(
+            JSON.stringify({ wrestler: wData, interpreter: iData, years: availableYears })
+          ),
+        },
+        revalidate: 60,
+      };
+    } catch (error) {
+      console.error(`Error loading general records for year=${validYear}:`, error);
+      throw error;
+    }
   }
 
   if (section !== "special-matches" || !VALID_SPECIAL_TYPES.includes(type)) {
@@ -33,39 +78,24 @@ export async function getServerSideProps(context) {
   try {
     const data = await getSpecialMatchesData(pool, type);
 
-    if (res) {
-      res.setHeader(
-        "Cache-Control",
-        "public, s-maxage=60, stale-while-revalidate=300"
-      );
-    }
-
     return {
       props: {
         section,
         type,
         data: JSON.parse(JSON.stringify(data)),
       },
+      revalidate: 60,
     };
   } catch (error) {
     console.error(`Error loading records for section=${section}, type=${type}:`, error);
-    if (res) {
-      res.statusCode = 500;
-      res.setHeader("Cache-Control", "no-store");
-    }
-    return {
-      props: {
-        error: true,
-        section,
-        type,
-      },
-    };
+    throw error;
   }
 }
 
-export default function RecordsSectionSubPage({ error, section, type, data }) {
+export default function RecordsSectionSubPage({ error, section, type, selectedYear, data }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [generalMode, setGeneralMode] = useState("wrestler");
 
   useEffect(() => {
     const handleStart = (url) => {
@@ -88,9 +118,11 @@ export default function RecordsSectionSubPage({ error, section, type, data }) {
     <>
       <Head>
         <title>
-          {type === "elimination-chamber"
-            ? "Elimination Chamber — Special Matches — Trivias WWE"
-            : "Royal Rumble — Special Matches — Trivias WWE"}
+          {section === "general"
+            ? `Hall of Records (${selectedYear || type}) — Trivias WWE`
+            : type === "elimination-chamber"
+              ? "Elimination Chamber — Special Matches — Trivias WWE"
+              : "Royal Rumble — Special Matches — Trivias WWE"}
         </title>
         <meta
           name="description"
@@ -122,6 +154,13 @@ export default function RecordsSectionSubPage({ error, section, type, data }) {
             </div>
           ) : loading ? (
             <RecordsContentSkeleton />
+          ) : section === "general" ? (
+            <GeneralRecordsContent
+              data={data}
+              selectedYear={selectedYear || type}
+              globalMode={generalMode}
+              onGlobalModeChange={setGeneralMode}
+            />
           ) : (
             <SpecialMatchesContent data={data} subType={type} />
           )}

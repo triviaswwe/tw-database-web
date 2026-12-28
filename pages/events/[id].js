@@ -41,7 +41,11 @@ const pleImageMap = {
   18: `${BLOB_BASE_URL}/takeover.png`,
 };
 
-export async function getServerSideProps({ params, res }) {
+export async function getStaticPaths() {
+  return { paths: [], fallback: "blocking" };
+}
+
+export async function getStaticProps({ params }) {
   try {
     const eventId = parsePositiveInt(params?.id);
     if (eventId === null) return { notFound: true };
@@ -102,7 +106,7 @@ export async function getServerSideProps({ params, res }) {
       ),
     ]);
 
-    if (!eventRow) return { notFound: true };
+    if (!eventRow) return { notFound: true, revalidate: 60 };
 
     const eventDate = eventRow.event_date;
     const showId = eventRow.show_id;
@@ -226,21 +230,10 @@ export async function getServerSideProps({ params, res }) {
       scores:       Array.isArray(row.scores)       ? row.scores       : [],
     }));
 
-    if (res) {
-      res.setHeader(
-        "Cache-Control",
-        "public, s-maxage=60, stale-while-revalidate=300"
-      );
-    }
-
-    return { props: { event, matches, nav } };
+    return { props: { event, matches, nav }, revalidate: 60 };
   } catch (err) {
-    console.error("Error in events/[id] getServerSideProps:", err);
-    if (res) {
-      res.statusCode = 500;
-      res.setHeader("Cache-Control", "no-store");
-    }
-    return { props: { error: true } };
+    console.error("Error in events/[id] getStaticProps:", err);
+    throw err;
   }
 }
 

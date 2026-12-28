@@ -12,8 +12,6 @@ import {
 } from "lucide-react";
 import { SLAMMY_2026_CATEGORIES } from "../../lib/slammys2026";
 
-const ADMIN_KEY_STORAGE = "slammy_2026_admin_key";
-
 function formatTimestamp(value) {
   if (!value) return "—";
   const d = new Date(value);
@@ -29,78 +27,101 @@ function formatTimestamp(value) {
 
 export default function Slammys2026ResultsPage() {
   const [adminKey, setAdminKey] = useState("");
-  const [activeKey, setActiveKey] = useState("");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const loadResults = useCallback(async (keyToUse) => {
+  const fetchSessionResults = useCallback(async (silent = false) => {
     setLoading(true);
-    setError(null);
+    if (!silent) setError(null);
     try {
       const res = await fetch("/api/slammys-2026/results", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key: keyToUse }),
+        method: "GET",
+        credentials: "same-origin",
       });
 
       const payload = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 401) {
-          setActiveKey("");
           setData(null);
-          try {
-            sessionStorage.removeItem(ADMIN_KEY_STORAGE);
-          } catch {
-            // ignore
+          if (!silent) {
+            setError(payload.error || "Sesión expirada. Ingresa la clave nuevamente.");
           }
+          return;
         }
         setError(payload.error || "No se pudieron cargar los resultados.");
         return;
       }
 
       setData(payload);
-      setActiveKey(keyToUse);
-      try {
-        sessionStorage.setItem(ADMIN_KEY_STORAGE, keyToUse);
-      } catch {
-        // ignore
-      }
+      setError(null);
     } catch {
-      setError("Error de conexión al consultar los resultados.");
+      if (!silent) {
+        setError("Error de conexión al consultar los resultados.");
+      }
     } finally {
       setLoading(false);
     }
   }, []);
 
+  const handleUnlock = useCallback(
+    async (e) => {
+      e.preventDefault();
+      if (!adminKey.trim()) {
+        setError("Ingresa la clave de administrador.");
+        return;
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const res = await fetch("/api/slammys-2026/results", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ key: adminKey }),
+        });
+
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 401) setData(null);
+          setError(payload.error || "No se pudieron cargar los resultados.");
+          return;
+        }
+
+        setData(payload);
+        setAdminKey("");
+      } catch {
+        setError("Error de conexión al consultar los resultados.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [adminKey]
+  );
+
   useEffect(() => {
     try {
-      const saved = sessionStorage.getItem(ADMIN_KEY_STORAGE);
-      if (saved) loadResults(saved);
+      sessionStorage.removeItem("slammy_2026_admin_key");
     } catch {
       // ignore
     }
-  }, [loadResults]);
+    fetchSessionResults(true);
+  }, [fetchSessionResults]);
 
-  function handleUnlock(e) {
-    e.preventDefault();
-    if (!adminKey.trim()) {
-      setError("Ingresa la clave de administrador.");
-      return;
+  async function handleLogout() {
+    try {
+      await fetch("/api/slammys-2026/results", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ action: "logout" }),
+      });
+    } catch {
+      // ignore network error on logout cleanup
     }
-    loadResults(adminKey);
-  }
-
-  function handleLogout() {
     setData(null);
-    setActiveKey("");
     setAdminKey("");
     setError(null);
-    try {
-      sessionStorage.removeItem(ADMIN_KEY_STORAGE);
-    } catch {
-      // ignore
-    }
   }
 
   return (
@@ -192,7 +213,7 @@ export default function Slammys2026ResultsPage() {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => loadResults(activeKey)}
+                onClick={() => fetchSessionResults(false)}
                 disabled={loading}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-300 dark:border-zinc-700 hover:bg-gray-100 dark:hover:bg-zinc-800 text-xs font-semibold transition-colors"
               >

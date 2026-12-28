@@ -68,7 +68,7 @@ export default function GeneralRecordsContent({
   const handleYearChange = (yr) => {
     if (yr === selectedYear) return;
     router.push(
-      yr === "all" ? "/records/general" : `/records/general?year=${yr}`
+      yr === "all" ? "/records/general" : `/records/general/${yr}`
     );
   };
 

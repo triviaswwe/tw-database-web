@@ -17,19 +17,13 @@ import { getDistinctionsData } from "../../lib/records/getDistinctionsData";
 
 const MAIN_SECTIONS = ["general", "slammy-awards", "distinctions"];
 
-export async function getServerSideProps(context) {
-  const { res, params } = context;
+export async function getStaticPaths() {
+  return { paths: [], fallback: "blocking" };
+}
 
+export async function getStaticProps({ params }) {
   const { section } = params || {};
-  const rawYear = context.query?.year;
-  const parsedYear =
-    typeof rawYear === "string" && /^\d{4}$/.test(rawYear)
-      ? parseInt(rawYear, 10)
-      : null;
-  const validYear =
-    parsedYear !== null && parsedYear >= 2000 && parsedYear <= 2100
-      ? parsedYear
-      : null;
+  const validYear = null;
 
   // Legacy redirects
   if (section === "wrestler" || section === "interpreter") {
@@ -95,13 +89,6 @@ export async function getServerSideProps(context) {
       ]);
     }
 
-    if (res) {
-      res.setHeader(
-        "Cache-Control",
-        "public, s-maxage=60, stale-while-revalidate=300"
-      );
-    }
-
     const payload =
       section === "general"
         ? { wrestler, interpreter, years }
@@ -110,23 +97,14 @@ export async function getServerSideProps(context) {
     return {
       props: {
         section,
-        selectedYear: validYear ? String(validYear) : "all",
+        selectedYear: "all",
         data: JSON.parse(JSON.stringify(payload)),
       },
+      revalidate: 60,
     };
   } catch (error) {
     console.error(`Error loading records for section=${section}:`, error);
-    if (res) {
-      res.statusCode = 500;
-      res.setHeader("Cache-Control", "no-store");
-    }
-    return {
-      props: {
-        error: true,
-        section,
-        selectedYear: validYear ? String(validYear) : "all",
-      },
-    };
+    throw error;
   }
 }
 
@@ -134,6 +112,17 @@ export default function RecordsSectionPage({ error, section, data, selectedYear 
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [generalMode, setGeneralMode] = useState("wrestler");
+
+  useEffect(() => {
+    if (
+      router.isReady &&
+      section === "general" &&
+      typeof router.query.year === "string" &&
+      /^\d{4}$/.test(router.query.year)
+    ) {
+      router.replace(`/records/general/${router.query.year}`);
+    }
+  }, [router, section]);
 
   useEffect(() => {
     const handleStart = (url) => {
