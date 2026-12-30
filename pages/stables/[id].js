@@ -1,5 +1,6 @@
 // pages/stables/[id].js
 
+import React, { useState, useEffect } from "react";
 import Head from "next/head";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,6 +10,9 @@ import { parsePagination, parsePositiveInt } from "../../lib/validation";
 import FlagWithName from "../../components/FlagWithName";
 import MatchCard from "../../components/MatchCard";
 import MatchFilters from "../../components/MatchFilters";
+import EntityDistinctionsTab from "../../components/EntityDistinctionsTab";
+import { getStableDistinctions } from "../../lib/records/getDistinctionsData";
+import { getStableSlammyAwards } from "../../lib/records/getSlammyData";
 import { formatDateDDMMYYYY, wrestlerNameSql, wrestlerSearchSql } from "../../lib/matchUtils";
 import {
   useQueryToggle,
@@ -273,6 +277,11 @@ export async function getServerSideProps({ params, query, res }) {
       scores: row.scores || [],
     }));
 
+    const [distinctions, slammyAwards] = await Promise.all([
+      getStableDistinctions(pool, stableId),
+      getStableSlammyAwards(pool, stableId),
+    ]);
+
     if (res) {
       res.setHeader(
         "Cache-Control",
@@ -298,6 +307,8 @@ export async function getServerSideProps({ params, query, res }) {
         stipulationsList: stipRows.map((r) => ({ id: r.id, name: r.name })),
         wrestlersList: wrestlerListRows.map((r) => ({ id: r.id, name: r.name })),
         showsList: showListRows.map((r) => ({ id: r.name, name: r.name })),
+        distinctions: JSON.parse(JSON.stringify(distinctions)),
+        slammyAwards: JSON.parse(JSON.stringify(slammyAwards)),
         matches,
         pagination: {
           page,
@@ -335,10 +346,18 @@ export default function StableDetail({
   stipulationsList = [],
   wrestlersList = [],
   showsList = [],
+  distinctions = [],
+  slammyAwards = [],
   matches,
   pagination,
 }) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState("matches");
+  const hasDistinctions = distinctions.length > 0 || slammyAwards.length > 0;
+
+  useEffect(() => {
+    setActiveTab("matches");
+  }, [stable?.id]);
 
   if (error) {
     return (
@@ -397,6 +416,30 @@ export default function StableDetail({
       </Head>
 
       <div className="p-4 max-w-3xl mx-auto">
+        {hasDistinctions && (
+          <div className="flex space-x-6 border-b border-gray-200 dark:border-gray-800 mb-6 mt-4 overflow-x-auto hide-scrollbar">
+            <button
+              onClick={() => setActiveTab("matches")}
+              className={`pb-2 px-1 border-b-2 font-medium text-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === "matches"
+                  ? "border-blue-600 text-blue-600 dark:text-sky-400 dark:border-sky-400"
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+              }`}
+            >
+              Matches
+            </button>
+            <button
+              onClick={() => setActiveTab("distinctions")}
+              className={`pb-2 px-1 border-b-2 font-medium text-lg transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                activeTab === "distinctions"
+                  ? "border-blue-600 text-blue-600 dark:text-sky-400 dark:border-sky-400"
+                  : "border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+              }`}
+            >
+              Distinctions
+            </button>
+          </div>
+        )}
         <div className="md:flex md:items-stretch md:space-x-6">
           <div className="md:flex-1">
             <h1 className="text-3xl font-bold mb-2">{stable.name}</h1>
@@ -471,54 +514,70 @@ export default function StableDetail({
           )}
         </div>
 
-        <h2 className="text-2xl font-semibold mb-3">Matches</h2>
+        {(!hasDistinctions || activeTab === "matches") && (
+          <>
+            {!hasDistinctions && (
+              <h2 className="text-2xl font-semibold mb-3">Matches</h2>
+            )}
 
-        <MatchFilters
-          filterResults={filterResults}
-          toggleResult={toggleResult}
-          filterFormats={filterFormats}
-          toggleFormat={toggleFormat}
-          hasFormatFilter={true}
-          filterTitle={filterTitle}
-          toggleTitle={toggleTitle}
-          filterStip={filterStip}
-          toggleStip={toggleStip}
-          selectedChamps={selectedChamps}
-          toggleChamp={toggleChamp}
-          selectedStips={selectedStips}
-          toggleStipItem={toggleStipItem}
-          selectedWrestlers={selectedWrestlers}
-          toggleWrestler={toggleWrestler}
-          selectedShows={selectedShows}
-          toggleShow={toggleShow}
-          championshipsList={championshipsList}
-          stipulationsList={stipulationsList}
-          wrestlersList={wrestlersList}
-          showsList={showsList}
-          onReset={handleResetFilters}
-        />
+            <MatchFilters
+              filterResults={filterResults}
+              toggleResult={toggleResult}
+              filterFormats={filterFormats}
+              toggleFormat={toggleFormat}
+              hasFormatFilter={true}
+              filterTitle={filterTitle}
+              toggleTitle={toggleTitle}
+              filterStip={filterStip}
+              toggleStip={toggleStip}
+              selectedChamps={selectedChamps}
+              toggleChamp={toggleChamp}
+              selectedStips={selectedStips}
+              toggleStipItem={toggleStipItem}
+              selectedWrestlers={selectedWrestlers}
+              toggleWrestler={toggleWrestler}
+              selectedShows={selectedShows}
+              toggleShow={toggleShow}
+              championshipsList={championshipsList}
+              stipulationsList={stipulationsList}
+              wrestlersList={wrestlersList}
+              showsList={showsList}
+              onReset={handleResetFilters}
+            />
 
-        <ul className="space-y-3">
-          {matches.length === 0 ? (
-            <p className="text-gray-500 dark:text-gray-400">
-              No matches found.
-            </p>
-          ) : (
-            matches.map((match, idx) => (
-              <MatchCard
-                key={match.id}
-                match={match}
-                currentId={stable.id}
-                idType="stable"
-                number={(pagination.page - 1) * pagination.limit + idx + 1}
-              />
-            ))
-          )}
-        </ul>
+            <ul className="space-y-3">
+              {matches.length === 0 ? (
+                <p className="text-gray-500 dark:text-gray-400">
+                  No matches found.
+                </p>
+              ) : (
+                matches.map((match, idx) => (
+                  <MatchCard
+                    key={match.id}
+                    match={match}
+                    currentId={stable.id}
+                    idType="stable"
+                    number={(pagination.page - 1) * pagination.limit + idx + 1}
+                  />
+                ))
+              )}
+            </ul>
 
-        {pagination && pagination.totalPages > 1 && (
-          <div className="mt-8 flex justify-center space-x-2 items-center">
-            {renderPageButtons()}
+            {pagination && pagination.totalPages > 1 && (
+              <div className="mt-8 flex justify-center space-x-2 items-center">
+                {renderPageButtons()}
+              </div>
+            )}
+          </>
+        )}
+
+        {hasDistinctions && activeTab === "distinctions" && (
+          <div className="mt-2">
+            <EntityDistinctionsTab
+              distinctions={distinctions}
+              slammyAwards={slammyAwards}
+              entityType="stable"
+            />
           </div>
         )}
       </div>
