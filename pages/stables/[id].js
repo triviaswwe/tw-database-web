@@ -8,6 +8,7 @@ import { useRouter } from "next/router";
 import pool from "../../lib/db";
 import { parsePagination, parsePositiveInt } from "../../lib/validation";
 import FlagWithName from "../../components/FlagWithName";
+import InlineEntityList from "../../components/InlineEntityList";
 import MatchCard from "../../components/MatchCard";
 import MatchFilters from "../../components/MatchFilters";
 import EntityDistinctionsTab from "../../components/EntityDistinctionsTab";
@@ -447,17 +448,13 @@ export default function StableDetail({
             {activeMembers.length > 0 ? (
               <p className="text-gray-600 mb-1 dark:text-white">
                 Members:{" "}
-                {activeMembers.map((m, idx) => (
-                  <span key={m.id}>
-                    <Link
-                      href={`/wrestlers/${m.id}`}
-                      className="text-blue-600 dark:text-sky-300 "
-                    >
-                      <FlagWithName code={m.country} name={m.name} />
-                    </Link>
-                    {idx < activeMembers.length - 1 && ", "}
-                  </span>
-                ))}
+                <InlineEntityList
+                  items={activeMembers}
+                  basePath="/wrestlers"
+                  useAmpersand={false}
+                  showFlags={true}
+                  linkClassName="text-blue-600 dark:text-sky-300"
+                />
               </p>
             ) : (
               <p className="text-gray-600 mb-1 dark:text-white">
@@ -468,17 +465,13 @@ export default function StableDetail({
             {formerMembers.length > 0 && (
               <p className="text-gray-600 mb-4 dark:text-white">
                 Former members:{" "}
-                {formerMembers.map((m, idx) => (
-                  <span key={m.id}>
-                    <Link
-                      href={`/wrestlers/${m.id}`}
-                      className="text-blue-600 dark:text-sky-300 "
-                    >
-                      <FlagWithName code={m.country} name={m.name} />
-                    </Link>
-                    {idx < formerMembers.length - 1 && ", "}
-                  </span>
-                ))}
+                <InlineEntityList
+                  items={formerMembers}
+                  basePath="/wrestlers"
+                  useAmpersand={false}
+                  showFlags={true}
+                  linkClassName="text-blue-600 dark:text-sky-300"
+                />
               </p>
             )}
 

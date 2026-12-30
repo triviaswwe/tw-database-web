@@ -2,21 +2,8 @@
 import React from "react";
 import Link from "next/link";
 import FlagWithName from "./FlagWithName";
+import InlineEntityList from "./InlineEntityList";
 import { formatDateDDMMYYYY } from "../lib/matchUtils";
-
-function LinkedNames({ items, basePath, separator = ", " }) {
-  return items.map((item, idx) => (
-    <React.Fragment key={item.id}>
-      {idx > 0 && separator}
-      <Link
-        href={`${basePath}/${item.id}`}
-        className="text-blue-600 dark:text-sky-400 hover:underline"
-      >
-        {item.name}
-      </Link>
-    </React.Fragment>
-  ));
-}
 
 export default function EntityDistinctionsTab({
   distinctions = [],
@@ -70,7 +57,12 @@ export default function EntityDistinctionsTab({
                       {isStable ? (
                         d.members?.length > 0 && (
                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            <LinkedNames items={d.members} basePath="/wrestlers" />
+                            <InlineEntityList
+                              items={d.members}
+                              basePath="/wrestlers"
+                              useAmpersand={false}
+                              showFlags={false}
+                            />
                           </div>
                         )
                       ) : (
@@ -78,23 +70,24 @@ export default function EntityDistinctionsTab({
                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             {d.stables?.length > 0 && (
                               <>
-                                <LinkedNames
+                                <InlineEntityList
                                   items={d.stables}
                                   basePath="/stables"
-                                  separator=" & "
+                                  useAmpersand={true}
+                                  showFlags={false}
                                 />
                                 {d.teammates?.length > 0 && " "}
                               </>
                             )}
                             {d.teammates?.length > 0 && (
-                              <span>
-                                (w/{" "}
-                                <LinkedNames
-                                  items={d.teammates}
-                                  basePath={teammateBasePath}
-                                />
-                                )
-                              </span>
+                              <InlineEntityList
+                                items={d.teammates}
+                                basePath={teammateBasePath}
+                                prefix={"(w/\u00A0"}
+                                suffix=")"
+                                useAmpersand={false}
+                                showFlags={false}
+                              />
                             )}
                           </div>
                         )
@@ -174,7 +167,12 @@ export default function EntityDistinctionsTab({
                       {isStable ? (
                         s.members?.length > 0 && (
                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            <LinkedNames items={s.members} basePath="/wrestlers" />
+                            <InlineEntityList
+                              items={s.members}
+                              basePath="/wrestlers"
+                              useAmpersand={false}
+                              showFlags={false}
+                            />
                           </div>
                         )
                       ) : (
@@ -182,23 +180,24 @@ export default function EntityDistinctionsTab({
                           <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                             {s.stables?.length > 0 && (
                               <>
-                                <LinkedNames
+                                <InlineEntityList
                                   items={s.stables}
                                   basePath="/stables"
-                                  separator=" & "
+                                  useAmpersand={true}
+                                  showFlags={false}
                                 />
                                 {s.teammates?.length > 0 && " "}
                               </>
                             )}
                             {s.teammates?.length > 0 && (
-                              <span>
-                                (w/{" "}
-                                <LinkedNames
-                                  items={s.teammates}
-                                  basePath={teammateBasePath}
-                                />
-                                )
-                              </span>
+                              <InlineEntityList
+                                items={s.teammates}
+                                basePath={teammateBasePath}
+                                prefix={"(w/\u00A0"}
+                                suffix=")"
+                                useAmpersand={false}
+                                showFlags={false}
+                              />
                             )}
                           </div>
                         )

@@ -2,6 +2,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import FlagWithName from "../FlagWithName";
+import InlineEntityList from "../InlineEntityList";
 import TableScreenshotButton from "../TableScreenshotButton";
 import EntitySwitch from "./EntitySwitch";
 import { formatEnglishDate } from "../../hooks/useChampionshipHelpers";
@@ -38,34 +39,26 @@ function DistinctionSideCell({ side, isWrestler }) {
     return (
       <div className="text-sm leading-relaxed space-y-0.5">
         <div>
-          {topNodes.map((node, idx) => (
-            <React.Fragment key={node.key}>
-              {idx > 0 && (idx === topNodes.length - 1 ? " & " : ", ")}
-              <Link
-                href={node.href}
-                className="text-blue-600 dark:text-sky-400 hover:underline font-medium"
-              >
-                {node.label}
-              </Link>
-            </React.Fragment>
-          ))}
+          <InlineEntityList
+            items={topNodes.map((node) => ({ ...node, name: node.label }))}
+            getHref={(node) => node.href}
+            useAmpersand={true}
+            showFlags={false}
+            linkClassName="text-blue-600 dark:text-sky-400 hover:underline font-medium"
+          />
         </div>
 
         {subEntities.length > 0 && (
           <div className="text-xs text-gray-600 dark:text-gray-400">
-            (
-            {subEntities.map((ent, idx) => (
-              <React.Fragment key={`${ent.id}_${idx}`}>
-                {idx > 0 && (idx === subEntities.length - 1 ? " & " : ", ")}
-                <Link
-                  href={`${entityUrl}/${ent.id}`}
-                  className="text-blue-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 mx-0.5"
-                >
-                  <FlagWithName code={ent.country} name={ent.name} />
-                </Link>
-              </React.Fragment>
-            ))}
-            )
+            <InlineEntityList
+              items={subEntities}
+              basePath={entityUrl}
+              prefix="("
+              suffix=")"
+              useAmpersand={true}
+              showFlags={true}
+              linkClassName="text-blue-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1"
+            />
           </div>
         )}
       </div>
@@ -73,22 +66,14 @@ function DistinctionSideCell({ side, isWrestler }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-y-1 text-sm">
-      {(displayEntities || []).map((ent, idx) => (
-        <React.Fragment key={`${ent.id}_${idx}`}>
-          {idx > 0 && (
-            <span className="text-gray-600 dark:text-gray-400 mx-1">
-              {idx === displayEntities.length - 1 ? "&" : ","}
-            </span>
-          )}
-          <Link
-            href={`${entityUrl}/${ent.id}`}
-            className="text-blue-600 dark:text-sky-400 hover:underline font-medium inline-flex items-center gap-1"
-          >
-            <FlagWithName code={ent.country} name={ent.name} />
-          </Link>
-        </React.Fragment>
-      ))}
+    <div className="text-sm leading-relaxed text-center">
+      <InlineEntityList
+        items={displayEntities || []}
+        basePath={entityUrl}
+        useAmpersand={true}
+        showFlags={true}
+        linkClassName="text-blue-600 dark:text-sky-400 hover:underline font-medium inline-flex items-center gap-1"
+      />
     </div>
   );
 }

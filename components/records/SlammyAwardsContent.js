@@ -2,6 +2,7 @@
 import React from "react";
 import Link from "next/link";
 import FlagWithName from "../FlagWithName";
+import InlineEntityList from "../InlineEntityList";
 import TableScreenshotButton from "../TableScreenshotButton";
 import EntitySwitch from "./EntitySwitch";
 
@@ -93,14 +94,32 @@ function renderRichText(text, entities, isWrestler, wrestlerToInterpreter = null
 
   if (!bestMatch) return text;
 
-  const before = text.slice(0, bestMatch.index);
+  let before = text.slice(0, bestMatch.index);
   const matchedText = text.slice(bestMatch.index, bestMatch.index + bestMatch.length);
-  const after = text.slice(bestMatch.index + bestMatch.length);
+  let after = text.slice(bestMatch.index + bestMatch.length);
+
+  // Keep adjacent opening paren, "&", "vs." and closing punctuation glued to the entity
+  let leadingGlue = "";
+  const leadMatch = before.match(/(\(|&\s+|vs\.?\s+)$/i);
+  if (leadMatch) {
+    leadingGlue = leadMatch[1];
+    before = before.slice(0, -leadingGlue.length);
+  }
+  let trailingGlue = "";
+  const trailMatch = after.match(/^([,):]+)/);
+  if (trailMatch) {
+    trailingGlue = trailMatch[1];
+    after = after.slice(trailingGlue.length);
+  }
 
   return (
     <React.Fragment key={depth}>
       {before}
-      {renderEntityNode(bestMatch.entity, matchedText, isWrestler, wrestlerToInterpreter)}
+      <span className="inline-flex items-center whitespace-nowrap">
+        {leadingGlue && <span>{leadingGlue.replace(/\s+$/, "\u00A0")}</span>}
+        {renderEntityNode(bestMatch.entity, matchedText, isWrestler, wrestlerToInterpreter)}
+        {trailingGlue && <span>{trailingGlue}</span>}
+      </span>
       {renderRichText(after, entities, isWrestler, wrestlerToInterpreter, depth + 1)}
     </React.Fragment>
   );
@@ -294,30 +313,30 @@ function SlammyAwardCell({
 
         {(extraEntities?.length > 0 || award.event || award.subtext) && (
           <div className="text-xs text-gray-600 dark:text-gray-400">
-            (
             {extraEntities?.length > 0 ? (
-              extraEntities.map((ent, idx) => (
-                <React.Fragment key={ent.id || idx}>
-                  {idx > 0 && (idx === extraEntities.length - 1 ? " & " : ", ")}
-                  <Link
-                    href={`${entityUrl}/${ent.id}`}
-                    className="text-blue-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1 mx-0.5"
-                  >
-                    <FlagWithName code={ent.country} name={ent.name} />
-                  </Link>
-                </React.Fragment>
-              ))
+              <InlineEntityList
+                items={extraEntities}
+                basePath={entityUrl}
+                prefix="("
+                suffix=")"
+                useAmpersand={true}
+                showFlags={true}
+                linkClassName="text-blue-600 dark:text-sky-400 hover:underline inline-flex items-center gap-1"
+              />
             ) : award.event ? (
-              <Link
-                href={`/events/${award.event.id}`}
-                className="text-blue-600 dark:text-sky-400 hover:underline"
-              >
-                {award.subtext || award.event.name}
-              </Link>
+              <>
+                (
+                <Link
+                  href={`/events/${award.event.id}`}
+                  className="text-blue-600 dark:text-sky-400 hover:underline"
+                >
+                  {award.subtext || award.event.name}
+                </Link>
+                )
+              </>
             ) : (
-              <span>{award.subtext}</span>
+              <span>({award.subtext})</span>
             )}
-            )
           </div>
         )}
       </div>

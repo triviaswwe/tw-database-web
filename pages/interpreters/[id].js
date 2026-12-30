@@ -7,6 +7,7 @@ import { useRouter } from "next/router";
 import pool from "../../lib/db";
 import { parsePagination, parsePositiveInt } from "../../lib/validation";
 import FlagWithName from "../../components/FlagWithName";
+import InlineEntityList from "../../components/InlineEntityList";
 import MatchCard from "../../components/MatchCard";
 import MatchFilters from "../../components/MatchFilters";
 import { formatDateDDMMYYYY, buildH2hMatches, computeH2hRecords, wrestlerNameSql, wrestlerSearchSql } from "../../lib/matchUtils";
@@ -757,17 +758,13 @@ export default function InterpreterDetail({
         {formerWrestlers.length > 0 && (
           <p className="text-gray-600 mb-4 dark:text-white">
             Former wrestlers:{" "}
-            {formerWrestlers.map((w, idx) => (
-              <span key={w.id}>
-                <Link
-                  href={`/wrestlers/${w.id}`}
-                  className="text-blue-600 dark:text-sky-300 "
-                >
-                  <FlagWithName code={w.country} name={w.name} />
-                </Link>
-                {idx < formerWrestlers.length - 1 && ", "}
-              </span>
-            ))}
+            <InlineEntityList
+              items={formerWrestlers}
+              basePath="/wrestlers"
+              useAmpersand={false}
+              showFlags={true}
+              linkClassName="text-blue-600 dark:text-sky-300"
+            />
           </p>
         )}
 

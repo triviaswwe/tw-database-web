@@ -362,30 +362,36 @@ export default function ChampionshipReignsView({
               </Link>
               <br />
               <div className="text-xs flex flex-col gap-0.5 md:inline md:gap-0">
-                <span className="hidden md:inline">(</span>
                 {(r.team_members_raw ? r.team_members_raw.split(",") : []).map(
                   (item, i, arr) => {
                     const [id, name, country, indivReign] = item.split("|");
                     return (
-                      <span
-                        key={id}
-                        className="inline-flex items-center gap-1 md:inline whitespace-nowrap"
-                      >
-                        <Link
-                          href={`/wrestlers/${id}`}
-                          className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400"
-                        >
-                          <FlagWithName code={country} name={name} />
-                        </Link>
-                        <span className="whitespace-nowrap md:ml-1">({indivReign})</span>
+                      <React.Fragment key={id}>
+                        <span className="inline-flex items-center gap-1 md:inline-flex whitespace-nowrap">
+                          {i === 0 && <span className="hidden md:inline">(</span>}
+                          <Link
+                            href={`/wrestlers/${id}`}
+                            className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400"
+                          >
+                            <FlagWithName code={country} name={name} />
+                          </Link>
+                          <span className="whitespace-nowrap md:ml-1">
+                            ({indivReign})
+                            {i < arr.length - 1 && (
+                              <span className="hidden md:inline">,</span>
+                            )}
+                            {i === arr.length - 1 && (
+                              <span className="hidden md:inline">)</span>
+                            )}
+                          </span>
+                        </span>
                         {i < arr.length - 1 && (
-                          <span className="hidden md:inline">, </span>
+                          <span className="hidden md:inline"> </span>
                         )}
-                      </span>
+                      </React.Fragment>
                     );
                   },
                 )}
-                <span className="hidden md:inline">)</span>
               </div>
             </>
           ) : r.wrestler_id ? (
@@ -616,34 +622,44 @@ export default function ChampionshipReignsView({
                                 >
                                   {currentReignText.teamName}
                                 </Link>{" "}
-                                (
-                                {currentReignText.teamMembers.map((m, i) => (
-                                  <span key={m.wrestlerId} className="items-center gap-1">
-                                    <Link
-                                      href={`/wrestlers/${m.wrestlerId}`}
-                                      className="items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold"
-                                    >
-                                      <FlagWithName code={m.country} name={m.wrestler} />
-                                    </Link>
-                                    {i === 0 && <span className="mx-1">&amp;</span>}
-                                  </span>
+                                {currentReignText.teamMembers.map((m, i, arr) => (
+                                  <React.Fragment key={m.wrestlerId}>
+                                    <span className="inline-flex items-center whitespace-nowrap">
+                                      {i === 0 && <span>(</span>}
+                                      {i > 0 && i === arr.length - 1 && (
+                                        <span className="mr-1">&amp;</span>
+                                      )}
+                                      <Link
+                                        href={`/wrestlers/${m.wrestlerId}`}
+                                        className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold"
+                                      >
+                                        <FlagWithName code={m.country} name={m.wrestler} />
+                                      </Link>
+                                      {i < arr.length - 2 && <span>,</span>}
+                                      {i === arr.length - 1 && <span>),</span>}
+                                    </span>
+                                    {i < arr.length - 1 && " "}
+                                  </React.Fragment>
                                 ))}
-                                ), who are in their {currentReignText.ordinalWord}{" "}
+                                {" "}who are in their {currentReignText.ordinalWord}{" "}
                                 reign as a team.
                               </>
                             ) : (
                               <>
                                 The current champion is{" "}
-                                <Link
-                                  href={`/wrestlers/${currentReignText.wrestlerId}`}
-                                  className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold"
-                                >
-                                  <FlagWithName
-                                    code={currentReignText.wrestlerCountry}
-                                    name={currentReignText.wrestlerName}
-                                  />
-                                </Link>
-                                , who is in his {currentReignText.ordinalWord} reign.
+                                <span className="inline-flex items-center whitespace-nowrap">
+                                  <Link
+                                    href={`/wrestlers/${currentReignText.wrestlerId}`}
+                                    className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold"
+                                  >
+                                    <FlagWithName
+                                      code={currentReignText.wrestlerCountry}
+                                      name={currentReignText.wrestlerName}
+                                    />
+                                  </Link>
+                                  <span>,</span>
+                                </span>{" "}
+                                who is in his {currentReignText.ordinalWord} reign.
                               </>
                             )}{" "}
                             He won the title after defeating{" "}
@@ -655,31 +671,42 @@ export default function ChampionshipReignsView({
                                 >
                                   {currentReignText.opponentTeamName}
                                 </Link>{" "}
-                                (
-                                {currentReignText.opponentTeamMembers.map((m, i) => (
-                                  <span key={m.wrestlerId} className="items-center gap-1">
-                                    <Link
-                                      href={`/wrestlers/${m.wrestlerId}`}
-                                      className="items-center gap-1 text-blue-600 dark:text-blue-400"
-                                    >
-                                      <FlagWithName code={m.country} name={m.wrestler} />
-                                    </Link>
-                                    {i === 0 && <span className="mx-1">&amp;</span>}
-                                  </span>
+                                {currentReignText.opponentTeamMembers.map((m, i, arr) => (
+                                  <React.Fragment key={m.wrestlerId}>
+                                    <span className="inline-flex items-center whitespace-nowrap">
+                                      {i === 0 && <span>(</span>}
+                                      {i > 0 && i === arr.length - 1 && (
+                                        <span className="mr-1">&amp;</span>
+                                      )}
+                                      <Link
+                                        href={`/wrestlers/${m.wrestlerId}`}
+                                        className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400"
+                                      >
+                                        <FlagWithName code={m.country} name={m.wrestler} />
+                                      </Link>
+                                      {i < arr.length - 2 && <span>,</span>}
+                                      {i === arr.length - 1 && <span>)</span>}
+                                    </span>
+                                    {i < arr.length - 1 && " "}
+                                  </React.Fragment>
                                 ))}
-                                )
                               </>
                             ) : currentReignText.defeatedOpponents?.length > 0 ? (
                               currentReignText.defeatedOpponents.map((opp, idx, arr) => (
                                 <React.Fragment key={opp.id}>
-                                  <Link
-                                    href={`/wrestlers/${opp.id}`}
-                                    className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold"
-                                  >
-                                    <FlagWithName code={opp.country} name={opp.name} />
-                                  </Link>
-                                  {idx < arr.length - 2 && ", "}
-                                  {idx === arr.length - 2 && " & "}
+                                  <span className="inline-flex items-center whitespace-nowrap">
+                                    {arr.length > 1 && idx === arr.length - 1 && (
+                                      <span className="mr-1">&amp;</span>
+                                    )}
+                                    <Link
+                                      href={`/wrestlers/${opp.id}`}
+                                      className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 font-semibold"
+                                    >
+                                      <FlagWithName code={opp.country} name={opp.name} />
+                                    </Link>
+                                    {idx < arr.length - 2 && <span>,</span>}
+                                  </span>
+                                  {idx < arr.length - 1 && " "}
                                 </React.Fragment>
                               ))
                             ) : (
@@ -952,24 +979,30 @@ export default function ChampionshipReignsView({
                                         </Link>
                                         <br />
                                         <div className="text-xs flex flex-col gap-0.5 md:inline md:gap-0">
-                                          <span className="hidden md:inline">(</span>
                                           {Array.from(row.members.values()).map((m, i, arr) => (
-                                            <span
-                                              key={m.id}
-                                              className="inline-flex items-center gap-1 md:inline whitespace-nowrap"
-                                            >
-                                              <Link
-                                                href={`/wrestlers/${m.id}`}
-                                                className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400"
-                                              >
-                                                <FlagWithName code={m.country} name={m.name} />
-                                              </Link>
+                                            <React.Fragment key={m.id}>
+                                              <span className="inline-flex items-center gap-1 md:inline-flex whitespace-nowrap">
+                                                {i === 0 && (
+                                                  <span className="hidden md:inline">(</span>
+                                                )}
+                                                <Link
+                                                  href={`/wrestlers/${m.id}`}
+                                                  className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400"
+                                                >
+                                                  <FlagWithName code={m.country} name={m.name} />
+                                                </Link>
+                                                {i < arr.length - 1 && (
+                                                  <span className="hidden md:inline">,</span>
+                                                )}
+                                                {i === arr.length - 1 && (
+                                                  <span className="hidden md:inline">)</span>
+                                                )}
+                                              </span>
                                               {i < arr.length - 1 && (
-                                                <span className="hidden md:inline">, </span>
+                                                <span className="hidden md:inline"> </span>
                                               )}
-                                            </span>
+                                            </React.Fragment>
                                           ))}
-                                          <span className="hidden md:inline">)</span>
                                         </div>
                                       </td>
                                       <td className="border px-2 py-1 text-center">{row.reignCount}</td>
