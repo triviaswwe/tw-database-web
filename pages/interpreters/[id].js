@@ -9,8 +9,9 @@ import { parsePagination, parsePositiveInt } from "../../lib/validation";
 import FlagWithName from "../../components/FlagWithName";
 import InlineEntityList from "../../components/InlineEntityList";
 import MatchCard from "../../components/MatchCard";
+import MatchDetailItem from "../../components/MatchDetailItem";
 import MatchFilters from "../../components/MatchFilters";
-import { formatDateDDMMYYYY, buildH2hMatches, computeH2hRecords, wrestlerNameSql, wrestlerSearchSql } from "../../lib/matchUtils";
+import { formatDateDDMMYYYY, buildOpponentTeams, buildH2hMatches, computeH2hRecords, wrestlerNameSql, wrestlerSearchSql } from "../../lib/matchUtils";
 import { getEntityDistinctions } from "../../lib/records/getDistinctionsData";
 import { getEntitySlammyAwards } from "../../lib/records/getSlammyData";
 import EntityDistinctionsTab from "../../components/EntityDistinctionsTab";
@@ -409,26 +410,16 @@ export async function getServerSideProps({ params, query, res }) {
       if (!myP) continue;
       const myResult = myP.result;
 
-      const scoreMap = scores.reduce((acc, s) => { acc[s.team_number] = s.score; return acc; }, {});
       let defendingWrestlers = parts.filter((x) => x.team_number === myTeam);
       let opponents = parts.filter((x) => x.team_number !== myTeam);
       const isTagTeamChampionship = match.champ_tag_team_id !== null;
-
-      let scoreStr = null;
-      if (Object.keys(scoreMap).length > 0 && scoreMap[myTeam] != null) {
-        const oppTeamNumbers = [...new Set(opponents.map((x) => x.team_number))];
-        if (oppTeamNumbers.length === 1 && scoreMap[oppTeamNumbers[0]] != null) {
-          scoreStr = `${scoreMap[myTeam]}-${scoreMap[oppTeamNumbers[0]]}`;
-        } else if (oppTeamNumbers.length > 1) {
-          scoreStr = `${scoreMap[myTeam]}-` + oppTeamNumbers.map((tn) => scoreMap[tn] ?? 0).join("-");
-        }
-      }
+      const { opponentTeams, myScore, scoreStr } = buildOpponentTeams(opponents, scores, myTeam);
 
       const matchDetail = {
-        event_id: match.event_id, event_name: match.event_name, result: myResult, scoreStr,
+        event_id: match.event_id, event_name: match.event_name, result: myResult, scoreStr, myScore,
         isTagTeamChampionship: isTagTeamChampionship,
         partners: isTagTeamChampionship ? defendingWrestlers.map((x) => ({ id: x.wrestler_id, name: x.wrestler })) : defendingWrestlers.filter((x) => x.wrestler_id !== match.champ_wrestler_id).map((x) => ({ id: x.wrestler_id, name: x.wrestler })),
-        opponents: opponents.map((x) => ({ id: x.wrestler_id, name: x.wrestler }))
+        opponentTeams
       };
 
       if (match.title_changed === 1 && myResult !== "WIN") {
@@ -640,24 +631,6 @@ export default function InterpreterDetail({
     router.push({ pathname: router.pathname, query: { id: interpreter.id } }, undefined, {
       scroll: false,
     });
-  };
-
-  const renderMatchDetail = (m, indexNumber, isBreaker = false) => {
-    const resultColor = m.result === "WIN" ? "text-[#16a34a] dark:text-[#93c47d]" : m.result === "LOSS" ? "text-red-500" : m.result === "DRAW" ? "text-[#d97706] dark:text-[#ffe599]" : "text-gray-500";
-    return (
-      <li key={indexNumber} className="pl-1 flex items-start text-sm">
-        <span className={`mr-2 inline-block min-w-[20px] text-gray-500 dark:text-gray-400 font-mono ${isBreaker ? "line-through opacity-70" : ""}`}>{indexNumber}.</span>
-        <div className="flex-1">
-          <strong className={resultColor}>{m.result}</strong>{" "}
-          {m.isTagTeamChampionship 
-            ? m.partners.length > 0 && <span className="text-gray-600 dark:text-gray-400">{m.partners.map((pt, idx) => (<span key={pt.id}>{idx > 0 && " & "}<Link href={`/wrestlers/${pt.id}`} className="text-blue-600 dark:text-sky-400 hover:underline" onClick={(e) => e.stopPropagation()}>{pt.name}</Link></span>))} </span>
-            : m.partners.length > 0 && <span className="text-gray-600 dark:text-gray-400">w/ {m.partners.map((pt, idx) => (<span key={pt.id}>{idx > 0 && " & "}<Link href={`/wrestlers/${pt.id}`} className="text-blue-600 dark:text-sky-400 hover:underline" onClick={(e) => e.stopPropagation()}>{pt.name}</Link></span>))} </span>}
-          {m.scoreStr ? <span className="font-bold mx-1">{m.scoreStr}</span> : <span className="text-gray-600 dark:text-gray-400 mx-1">vs</span>}
-          {m.opponents.map((opp, idx) => (<span key={opp.id}>{idx > 0 && " & "}<Link href={`/wrestlers/${opp.id}`} className="text-blue-600 dark:text-sky-400 hover:underline" onClick={(e) => e.stopPropagation()}>{opp.name}</Link></span>))}
-          <span className="text-gray-500 text-[11px] ml-2 block sm:inline">(<Link href={`/events/${m.event_id}`} className="text-gray-500 dark:text-gray-400 hover:underline" onClick={(e) => e.stopPropagation()}>{m.event_name}</Link>)</span>
-        </div>
-      </li>
-    );
   };
 
   return (
@@ -924,8 +897,8 @@ export default function InterpreterDetail({
                                   </>
                                 ) : (
                                   <>
-                                    {r.defenses.length > 0 ? r.defenses.map((m, i) => renderMatchDetail(m, i + 1, false)) : <li className="text-gray-500 dark:text-gray-400 text-sm italic pl-1">No successful defenses.</li>}
-                                    {r.streakBreaker && renderMatchDetail(r.streakBreaker, r.defenses.length + 1, true)}
+                                    {r.defenses.length > 0 ? r.defenses.map((m, i) => <MatchDetailItem key={i} match={m} indexNumber={i + 1} />) : <li className="text-gray-500 dark:text-gray-400 text-sm italic pl-1">No successful defenses.</li>}
+                                    {r.streakBreaker && <MatchDetailItem match={r.streakBreaker} indexNumber={r.defenses.length + 1} isBreaker />}
                                     {!r.streakBreaker && r.lost_date === null && <li className="text-blue-600 dark:text-sky-400 text-sm italic pl-1 mt-2 font-medium">Current Champion</li>}
                                   </>
                                 )}
@@ -1061,7 +1034,7 @@ export default function InterpreterDetail({
                           <tr className="bg-gray-50/50 dark:bg-gray-900/50">
                             <td colSpan={7} className="px-4 py-3 border-l-4 border-blue-500 dark:border-sky-500">
                               <ul className="space-y-2 py-1 max-w-full overflow-hidden whitespace-normal">
-                                {r.matches.map((m, i) => renderMatchDetail(m, i + 1, false))}
+                                {r.matches.map((m, i) => <MatchDetailItem key={m.match_id ?? i} match={m} indexNumber={i + 1} />)}
                               </ul>
                             </td>
                           </tr>

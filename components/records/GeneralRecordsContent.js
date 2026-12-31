@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/router";
 import FlagWithName from "../FlagWithName";
+import MatchDetailItem from "../MatchDetailItem";
 import TableScreenshotButton from "../TableScreenshotButton";
 import EntitySwitch from "./EntitySwitch";
 import { getChampionshipHref } from "../../hooks/useChampionshipHelpers";
@@ -494,91 +495,6 @@ export default function GeneralRecordsContent({
     );
   };
 
-  const renderMatchDetail = (m, indexNumber, isBreaker = false) => {
-    const resultColor =
-      m.result === "WIN"
-        ? "text-[#16a34a] dark:text-[#93c47d]"
-        : m.result === "LOSS"
-          ? "text-red-500"
-          : m.result === "DRAW"
-            ? "text-[#d97706] dark:text-[#ffe599]"
-            : "text-gray-500";
-    return (
-      <li key={indexNumber} className="pl-1 flex items-start text-sm">
-        <span
-          className={`mr-2 inline-block min-w-[20px] text-gray-500 dark:text-gray-400 font-mono ${isBreaker ? "line-through opacity-70" : ""}`}
-        >
-          {indexNumber}.
-        </span>
-        <div className="flex-1">
-          <strong className={resultColor}>{m.result}</strong>{" "}
-          {m.isTagTeamChampionship
-            ? m.partners.length > 0 && (
-                <span className="text-gray-600 dark:text-gray-400">
-                  {m.partners.map((pt, idx) => (
-                    <React.Fragment key={pt.id}>
-                      {idx > 0 && " & "}
-                      <Link
-                        href={`/wrestlers/${pt.id}`}
-                        className="text-blue-600 dark:text-sky-400"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {pt.name}
-                      </Link>
-                    </React.Fragment>
-                  ))}{" "}
-                </span>
-              )
-            : m.partners.length > 0 && (
-                <span className="text-gray-600 dark:text-gray-400">
-                  w/{" "}
-                  {m.partners.map((pt, idx) => (
-                    <React.Fragment key={pt.id}>
-                      {idx > 0 && " & "}
-                      <Link
-                        href={`/wrestlers/${pt.id}`}
-                        className="text-blue-600 dark:text-sky-400"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {pt.name}
-                      </Link>
-                    </React.Fragment>
-                  ))}{" "}
-                </span>
-              )}
-          {m.scoreStr ? (
-            <span className="font-bold mx-1">{m.scoreStr}</span>
-          ) : (
-            <span className="text-gray-600 dark:text-gray-400 mx-1">vs</span>
-          )}
-          {m.opponents.map((opp, idx) => (
-            <React.Fragment key={opp.id}>
-              {idx > 0 && " & "}
-              <Link
-                href={`/wrestlers/${opp.id}`}
-                className="text-blue-600 dark:text-sky-400"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {opp.name}
-              </Link>
-            </React.Fragment>
-          ))}
-          <span className="text-gray-500 text-[11px] ml-2 block sm:inline">
-            (
-            <Link
-              href={`/events/${m.event_id}`}
-              className="text-gray-500 dark:text-gray-400"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {m.event_name}
-            </Link>
-            )
-          </span>
-        </div>
-      </li>
-    );
-  };
-
   const renderShowTitle = (logoSrc, alt) => (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <Image
@@ -914,9 +830,16 @@ export default function GeneralRecordsContent({
           "undef",
           (s) => (
             <>
-              {s.matches.map((m, i) => renderMatchDetail(m, i + 1, false))}
-              {s.streakBreaker &&
-                renderMatchDetail(s.streakBreaker, s.matches.length + 1, true)}
+              {s.matches.map((m, i) => (
+                <MatchDetailItem key={i} match={m} indexNumber={i + 1} />
+              ))}
+              {s.streakBreaker && (
+                <MatchDetailItem
+                  match={s.streakBreaker}
+                  indexNumber={s.matches.length + 1}
+                  isBreaker
+                />
+              )}
             </>
           ),
           "Match breakdown:",
@@ -945,9 +868,16 @@ export default function GeneralRecordsContent({
           "win",
           (s) => (
             <>
-              {s.matches.map((m, i) => renderMatchDetail(m, i + 1, false))}
-              {s.streakBreaker &&
-                renderMatchDetail(s.streakBreaker, s.matches.length + 1, true)}
+              {s.matches.map((m, i) => (
+                <MatchDetailItem key={i} match={m} indexNumber={i + 1} />
+              ))}
+              {s.streakBreaker && (
+                <MatchDetailItem
+                  match={s.streakBreaker}
+                  indexNumber={s.matches.length + 1}
+                  isBreaker
+                />
+              )}
             </>
           ),
           "Match breakdown:",
@@ -979,9 +909,16 @@ export default function GeneralRecordsContent({
           "winless",
           (s) => (
             <>
-              {s.matches.map((m, i) => renderMatchDetail(m, i + 1, false))}
-              {s.streakBreaker &&
-                renderMatchDetail(s.streakBreaker, s.matches.length + 1, true)}
+              {s.matches.map((m, i) => (
+                <MatchDetailItem key={i} match={m} indexNumber={i + 1} />
+              ))}
+              {s.streakBreaker && (
+                <MatchDetailItem
+                  match={s.streakBreaker}
+                  indexNumber={s.matches.length + 1}
+                  isBreaker
+                />
+              )}
             </>
           ),
         )}
@@ -1005,9 +942,16 @@ export default function GeneralRecordsContent({
           "losing",
           (s) => (
             <>
-              {s.matches.map((m, i) => renderMatchDetail(m, i + 1, false))}
-              {s.streakBreaker &&
-                renderMatchDetail(s.streakBreaker, s.matches.length + 1, true)}
+              {s.matches.map((m, i) => (
+                <MatchDetailItem key={i} match={m} indexNumber={i + 1} />
+              ))}
+              {s.streakBreaker && (
+                <MatchDetailItem
+                  match={s.streakBreaker}
+                  indexNumber={s.matches.length + 1}
+                  isBreaker
+                />
+              )}
             </>
           ),
         )}
@@ -1152,14 +1096,21 @@ export default function GeneralRecordsContent({
           (r) => (
             <>
               {r.defenses.length > 0 ? (
-                r.defenses.map((m, i) => renderMatchDetail(m, i + 1, false))
+                r.defenses.map((m, i) => (
+                  <MatchDetailItem key={i} match={m} indexNumber={i + 1} />
+                ))
               ) : (
                 <li className="text-gray-500 dark:text-gray-400 text-sm italic pl-1">
                   No successful defenses.
                 </li>
               )}
-              {r.streakBreaker &&
-                renderMatchDetail(r.streakBreaker, r.defenses.length + 1, true)}
+              {r.streakBreaker && (
+                <MatchDetailItem
+                  match={r.streakBreaker}
+                  indexNumber={r.defenses.length + 1}
+                  isBreaker
+                />
+              )}
             </>
           ),
           "Match breakdown:",
